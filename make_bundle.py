@@ -30,6 +30,7 @@ FILES = [
     ".dockerignore",
     "runner.integration-test.mjs",
     "server.integration-test.mjs",
+    "setup.integration-test.mjs",
     "local-start.integration-test.mjs",
     "upstage.integration-test.mjs",
     "public-demo.integration-test.mjs",

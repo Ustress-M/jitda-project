@@ -1,6 +1,6 @@
 import http from 'node:http';
 import { randomBytes, createHash, createHmac, timingSafeEqual, createCipheriv, createDecipheriv } from 'node:crypto';
-import { mkdir, readFile, writeFile, rename, chmod, copyFile, stat, unlink } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, rename, chmod, copyFile, stat, unlink, access } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -11,16 +11,20 @@ const backupFile = path.join(dataDir, 'store.previous.json');
 const port = Number(process.env.PORT || 3000);
 const host = process.env.HOST || '0.0.0.0';
 const sessionSecret = process.env.TEACHER_ACCESS_CODE || '';
+const teacherCodeConfigured=Boolean(sessionSecret.trim());
+const encryptionSecret=process.env.DATA_ENCRYPTION_KEY||'';
 const encryptionKey = process.env.DATA_ENCRYPTION_KEY ? createHash('sha256').update(process.env.DATA_ENCRYPTION_KEY).digest() : null;
 const runnerUrl = process.env.RUNNER_URL || '';
+let runnerUrlValid=!runnerUrl;
+if(runnerUrl){try{const parsedRunnerUrl=new URL(runnerUrl);runnerUrlValid=!parsedRunnerUrl.username&&!parsedRunnerUrl.password&&!parsedRunnerUrl.hash&&['https:','http:'].includes(parsedRunnerUrl.protocol)}catch{runnerUrlValid=false}}
 const aiApiUrl = process.env.AI_API_URL || 'https://api.upstage.ai/v1/chat/completions';
 const aiApiKey = process.env.AI_API_KEY || process.env.UPSTAGE_API_KEY || '';
 const aiModel = process.env.AI_MODEL || process.env.UPSTAGE_MODEL || 'solar-pro-4';
 const aiProviderName = process.env.AI_PROVIDER_NAME || (process.env.AI_API_URL ? '사용자 지정 OpenAI 호환' : 'Upstage');
-const parsedAiUrl=new URL(aiApiUrl);
-const loopbackAiHost=['localhost','127.0.0.1','::1'].includes(parsedAiUrl.hostname.replace(/^\[|\]$/g,''));
-if(parsedAiUrl.username||parsedAiUrl.password||parsedAiUrl.hash||(parsedAiUrl.protocol!=='https:'&&!(parsedAiUrl.protocol==='http:'&&loopbackAiHost)))throw new Error('AI_API_URL은 HTTPS여야 합니다. 로컬 테스트에서는 loopback HTTP만 허용됩니다. URL 안에 자격 증명이나 fragment는 넣지 마세요.');
-if(runnerUrl){const parsedRunnerUrl=new URL(runnerUrl);if(parsedRunnerUrl.username||parsedRunnerUrl.password||parsedRunnerUrl.hash||!['https:','http:'].includes(parsedRunnerUrl.protocol))throw new Error('RUNNER_URL은 자격 증명이나 fragment가 없는 HTTP(S) 내부 주소여야 합니다.')}
+const runtimeSupported=Number(process.versions.node.split('.')[0])>=22;
+const encryptionKeyConfigured=Boolean(encryptionKey)&&Boolean(encryptionSecret.trim());
+const coreConfigurationReady=runtimeSupported&&teacherCodeConfigured&&encryptionKeyConfigured;
+let aiApiUrlValid=false;try{const parsedAiUrl=new URL(aiApiUrl),loopbackAiHost=['localhost','127.0.0.1','::1'].includes(parsedAiUrl.hostname.replace(/^\[|\]$/g,''));aiApiUrlValid=!parsedAiUrl.username&&!parsedAiUrl.password&&!parsedAiUrl.hash&&(parsedAiUrl.protocol==='https:'||(parsedAiUrl.protocol==='http:'&&loopbackAiHost))}catch{}
 const store = { assessments: [], rubrics: {}, rosters: {}, submissions: {}, activity: {}, aiResults: {}, aiAudit: {} };
 const aiCalls = new Map();
 const loginAttempts = new Map();
@@ -34,6 +38,16 @@ const liveScreenCleanup = setInterval(()=>{const cutoff=Date.now()-30_000;for(co
 liveScreenCleanup.unref();
 let recoveredFromBackup = false;
 let legacyPlaintextStore = false;
+let persistentStoreReady=false;
+let persistentStoreError=false;
+
+async function setupStatus(allowRunnerProbe=false){
+  let storageWritable=false;
+  try{await mkdir(dataDir,{recursive:true,mode:0o700});await access(dataDir,2);storageWritable=true}catch{}
+  let runnerReachable=false,runnerDockerReady=false,runnerImageAvailable=false;
+  if(allowRunnerProbe&&runnerUrl&&process.env.RUNNER_SHARED_KEY){try{const healthUrl=new URL(runnerUrl);healthUrl.pathname='/health';healthUrl.search='';healthUrl.hash='';const response=await fetch(healthUrl,{signal:AbortSignal.timeout(1800)}),result=await response.json().catch(()=>({}));runnerReachable=response.ok;runnerDockerReady=result.dockerReady===true;runnerImageAvailable=result.imageAvailable===true}catch{}}
+  return {ready:coreConfigurationReady&&persistentStoreReady&&storageWritable,node:{version:process.versions.node,ok:runtimeSupported},teacherAccessCode:{configured:teacherCodeConfigured,recommendedStrength:sessionSecret.trim().length>=16},encryptionKey:{configured:encryptionKeyConfigured,recommendedStrength:encryptionSecret.trim().length>=32},storage:{writable:storageWritable,dataReadable:coreConfigurationReady?persistentStoreReady:null,recoveryRequired:persistentStoreError},ai:{configured:Boolean(aiApiKey)&&aiApiUrlValid,urlValid:aiApiUrlValid,provider:aiProviderName,optional:true},runner:{configured:Boolean(runnerUrl&&process.env.RUNNER_SHARED_KEY&&runnerUrlValid),reachable:allowRunnerProbe?runnerReachable:null,dockerReady:allowRunnerProbe?runnerDockerReady:null,imageAvailable:allowRunnerProbe?runnerImageAvailable:null,ready:allowRunnerProbe?runnerReachable&&runnerDockerReady&&runnerImageAvailable:null,optionalForSetup:true},dataDirectoryConfigured:Boolean(process.env.DATA_DIR)};
+}
 
 function readStoreText(serialized) {
   if(!serialized.startsWith('CCDB1:')){legacyPlaintextStore=true;return JSON.parse(serialized)}
@@ -179,6 +193,7 @@ function studentSession(token) {
 
 async function callModel(messages, maxTokens = 3000) {
   if (!aiApiKey) throw Object.assign(new Error('AI API 연결 키가 서버에 설정되지 않았습니다.'), { status: 503 });
+  if(!aiApiUrlValid)throw Object.assign(new Error('AI_API_URL은 HTTPS 주소여야 합니다. 로컬 테스트에서는 localhost HTTP만 허용됩니다.'),{status:503});
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 45000);
   let response;
@@ -276,7 +291,9 @@ const server = http.createServer(async (req, res) => {
   try {
     if (pathname.startsWith('/api/')) {
       if(rejectCrossOriginMutation(req,res))return;
-      if (req.method === 'GET' && pathname === '/api/health') return json(res, 200, { ok: true, aiConfigured: Boolean(aiApiKey), aiProvider:aiProviderName, isolatedRunnerCredentialsConfigured: Boolean(runnerUrl&&process.env.RUNNER_SHARED_KEY), encryptedStorageConfigured: Boolean(encryptionKey), model: aiModel });
+      if (req.method === 'GET' && pathname === '/api/health') return json(res, 200, { ok: true, setupRequired:!coreConfigurationReady||!persistentStoreReady, aiConfigured: Boolean(aiApiKey)&&aiApiUrlValid, aiProvider:aiProviderName, isolatedRunnerCredentialsConfigured: Boolean(runnerUrl&&process.env.RUNNER_SHARED_KEY&&runnerUrlValid), encryptedStorageConfigured: encryptionKeyConfigured, model: aiModel });
+      if(req.method==='GET'&&pathname==='/api/setup/status')return json(res,200,await setupStatus(isTeacher(req)));
+      if((!coreConfigurationReady||!persistentStoreReady)&&!['/api/auth/session'].includes(pathname)){if(pathname.startsWith('/api/teacher/')&&!isTeacher(req))return json(res,401,{error:'교사 로그인이 필요합니다.'});return json(res,503,{error:'최초 설정 또는 저장소 복구가 필요합니다. 로그인 화면의 서버 설정 점검을 확인하세요.',setupRequired:true})}
       if(req.method==='GET'&&pathname==='/api/demo/test-info'){
         const assessment=findAssessment('public-python-assessment-demo');if(!assessment)return json(res,503,{error:'공개 테스트 평가가 아직 준비되지 않았습니다.'});const roster=rosterRecord(assessment.id),student=roster.students[0];return json(res,200,{assessment:{title:assessment.title,code:assessment.code,targetClass:assessment.targetClass,startsAt:assessment.startsAt,endsAt:assessment.endsAt,status:refreshAssessmentStatus(assessment)},student:{studentNo:student.studentNo,name:student.name,accessPin:studentAccessPin(assessment.id,roster.version,student.studentNo)},url:'/?test=1',publicDemo:true});
       }
@@ -614,5 +631,6 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-await loadStore();
+if(coreConfigurationReady){try{await loadStore();persistentStoreReady=true}catch(error){persistentStoreError=true;console.error('저장소를 안전하게 열지 못해 설정·복구 전용 모드로 시작합니다. 저장 파일과 백업을 확인하고 기존 DATA_ENCRYPTION_KEY를 보존하세요.')}}
+else console.warn('최초 설정 모드: TEACHER_ACCESS_CODE와 DATA_ENCRYPTION_KEY를 안전하게 설정한 뒤 서버를 재시작하세요. 각각 16자·32자 이상을 권장합니다.');
 server.listen(port, host, () => console.log(`CodeCheck server listening on ${host}:${port}`));

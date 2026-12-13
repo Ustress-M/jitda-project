@@ -9,15 +9,16 @@
     "deploy:local": "docker compose --env-file .env -f compose.local.yml up -d --build",
     "stop:local": "docker compose --env-file .env -f compose.local.yml down",
     "start:runner": "node --env-file-if-exists=.env runner.js",
-    "check": "node --check server.js && node --check runner.js && node --check runner.integration-test.mjs && node --check server.integration-test.mjs && node --check local-start.integration-test.mjs && node --check upstage.integration-test.mjs && node --check public-demo.integration-test.mjs && node --check provider.integration-test.mjs",
+    "check": "node --check server.js && node --check runner.js && node --check runner.integration-test.mjs && node --check server.integration-test.mjs && node --check setup.integration-test.mjs && node --check local-start.integration-test.mjs && node --check upstage.integration-test.mjs && node --check public-demo.integration-test.mjs && node --check provider.integration-test.mjs",
     "test:runner": "node runner.integration-test.mjs",
     "test:operations": "node server.integration-test.mjs",
+    "test:setup": "node setup.integration-test.mjs",
     "test:local": "node local-start.integration-test.mjs",
     "test:upstage": "node --env-file-if-exists=.env upstage.integration-test.mjs",
     "test:public-demo": "node public-demo.integration-test.mjs",
     "test:provider": "node provider.integration-test.mjs",
     "test:kernel": "python3 runner-entry.integration-test.py",
     "bundle": "python3 make_bundle.py",
-    "test": "npm run check && npm run test:kernel && npm run test:runner && npm run test:operations && npm run test:local && npm run test:public-demo && npm run test:provider"
+    "test": "npm run check && npm run test:kernel && npm run test:runner && npm run test:setup && npm run test:operations && npm run test:local && npm run test:public-demo && npm run test:provider"
   }
 }

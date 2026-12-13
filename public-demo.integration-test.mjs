@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { rm } from 'node:fs/promises';
 import { once } from 'node:events';
 import assert from 'node:assert/strict';
-const port=38180,dataDir=`/tmp/codecheck-public-demo-${process.pid}`,base=`http://127.0.0.1:${port}`,env={...process.env,PORT:String(port),DATA_DIR:dataDir,TEACHER_ACCESS_CODE:'public-test-teacher',DATA_ENCRYPTION_KEY:'public-test-encryption-only'};let child;
+const port=38180,dataDir=`/tmp/codecheck-public-demo-${process.pid}`,base=`http://127.0.0.1:${port}`,env={...process.env,PORT:String(port),DATA_DIR:dataDir,TEACHER_ACCESS_CODE:'public-test-teacher',DATA_ENCRYPTION_KEY:'public-test-encryption-only-key-at-least-32-characters'};let child;
 async function start(){child=spawn(process.execPath,['server.js'],{cwd:process.cwd(),env,stdio:'ignore'});for(let attempt=0;attempt<80;attempt++){if(child.exitCode!==null)throw new Error('temporary app process exited');try{if((await fetch(`${base}/api/health`)).ok)return}catch{}await new Promise(resolve=>setTimeout(resolve,100))}throw new Error('app health timeout')}
 async function stop(){if(child?.exitCode===null){child.kill('SIGTERM');await once(child,'exit')}}
 async function request(path,{method='GET',body,token}={}){const headers={'content-type':'application/json'};if(token)headers.authorization=`Bearer ${token}`;const response=await fetch(base+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)});return{status:response.status,data:await response.json().catch(()=>({}))}}

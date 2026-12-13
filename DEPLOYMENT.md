@@ -21,6 +21,8 @@ npm run start:local
 
 이 방법은 UI와 Upstage 호출, 암호화 저장, PIN/학생 제출 API를 확인합니다. 학생 화면은 Jupyter형 셀 편집 UI를 보여 주지만, 별도 Docker Runner가 연결되지 않으면 셀 실행 요청은 안전 오류로 끝나며 브라우저 Python으로 우회하지 않습니다.
 
+처음 설정이 빠진 경우 Node 서버는 `http://127.0.0.1:3000`에서 최초 설정 점검 화면으로 시작합니다. 화면은 비밀값을 공개하지 않고 필수 항목 설정 여부와 저장 폴더 쓰기 가능 여부만 표시합니다. `.env`를 준비해 서버를 재시작하면 교사·학생 API가 열립니다. Docker Runner와 AI provider는 선택적으로 붙일 수 있지만 각각 격리 Python 실행, AI 제안 기능을 사용하려면 필요합니다.
+
 ### 로컬 Docker 전체 흐름
 
 학생 Python 실행까지 한 컴퓨터에서 시험하려면 Docker Desktop(Windows/macOS) 또는 Docker Engine·Compose v2(Linux)가 필요합니다. Docker daemon과 소켓이 켜져 있고, `docker version` 및 `docker compose version`이 정상이어야 합니다.
@@ -100,6 +102,8 @@ chmod 600 .env
 - `DATA_ENCRYPTION_KEY`: 32바이트 이상의 무작위 비밀값
 - `RUNNER_SHARED_KEY`: 앱 서버와 Runner 서버가 공유하는 별도 무작위 비밀값
 - `RUNNER_URL`: 예: `http://10.0.0.20:3001/execute`처럼 Runner의 사설 주소
+
+교사 로그인 코드는 최소 16자, 데이터 암호화 키는 최소 32자로 지정합니다. 웹 설정 화면에는 비밀값 입력란이 없고, 서버는 값 자체를 반환하지 않습니다. `.env`에 직접 입력하거나 승인된 비밀 저장소를 연결하세요. 필수 설정이 누락되어도 Node 실행은 최초 설정 화면을 제공하지만 교사·학생 API를 막습니다. Docker Compose 운영 설정은 필수 환경변수가 없으면 시작을 거부하며 먼저 Compose의 요구 변수를 채워야 합니다.
 
 무작위 키는 승인된 비밀 저장소에서 생성하고, Runner 공유 키만 안전한 비밀 전달 경로로 두 서버에 전달하세요. 키 값을 채팅·문서·명령 기록·소스 저장소에 붙여 넣지 마세요. `.env`와 암호화 키 백업은 데이터 백업과 서로 다른 접근 권한으로 보관해야 합니다. `DATA_ENCRYPTION_KEY`를 잃으면 평가 저장 파일을 복호화할 수 없습니다.
 
