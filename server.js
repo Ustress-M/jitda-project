@@ -102,7 +102,7 @@ function json(res, status, body, headers = {}) {
 function sameOriginRequest(req){
   const site=String(req.headers['sec-fetch-site']||'').toLowerCase();if(site==='cross-site')return false;
   const origin=req.headers.origin;if(!origin)return true;
-  try{const parsed=new URL(origin),host=req.headers.host,forwarded=String(req.headers['x-forwarded-proto']||'').split(',')[0].trim(),protocol=forwarded==='https'||req.socket.encrypted?'https:':'http:';return parsed.host===host&&parsed.protocol===protocol}catch{return false}
+  try{const parsed=new URL(origin),host=String(req.headers['x-forwarded-host']||req.headers.host||'').split(',')[0].trim(),forwarded=String(req.headers['x-forwarded-proto']||'').split(',')[0].trim(),protocol=forwarded==='https'||req.socket.encrypted?'https:':'http:';return parsed.host===host&&parsed.protocol===protocol}catch{return false}
 }
 
 async function boundedText(response,maxBytes,sourceLabel='AI 제공자'){
@@ -132,7 +132,7 @@ function rejectCrossOriginMutation(req,res){
   if(!['POST','PUT','PATCH','DELETE'].includes(req.method))return false;
   const fetchSite=String(req.headers['sec-fetch-site']||'').toLowerCase();if(fetchSite==='cross-site'){json(res,403,{error:'다른 사이트에서 온 변경 요청은 허용하지 않습니다.'});return true}
   if(!req.headers.origin)return false;
-  try{const origin=new URL(req.headers.origin),host=req.headers.host,forwarded=String(req.headers['x-forwarded-proto']||'').split(',')[0].trim(),protocol=forwarded==='https'||req.socket.encrypted?'https:':'http:';if(origin.host!==host||origin.protocol!==protocol){json(res,403,{error:'요청 출처를 확인할 수 없습니다. 같은 사이트에서 다시 시도해 주세요.'});return true}return false}catch{json(res,403,{error:'요청 출처 형식이 올바르지 않습니다.'});return true}
+  try{const origin=new URL(req.headers.origin),host=String(req.headers['x-forwarded-host']||req.headers.host||'').split(',')[0].trim(),forwarded=String(req.headers['x-forwarded-proto']||'').split(',')[0].trim(),protocol=forwarded==='https'||req.socket.encrypted?'https:':'http:';if(origin.host!==host||origin.protocol!==protocol){json(res,403,{error:'요청 출처를 확인할 수 없습니다. 같은 사이트에서 다시 시도해 주세요.'});return true}return false}catch{json(res,403,{error:'요청 출처 형식이 올바르지 않습니다.'});return true}
 }
 
 function pruneAttempts(map,maxEntries,keepMs){if(map.size<=maxEntries)return;const now=Date.now();for(const[key,value]of map){const latest=Array.isArray(value)?Math.max(0,...value.map(item=>typeof item==='number'?item:item.time||0)):0;if(!latest||now-latest>keepMs)map.delete(key);if(map.size<=maxEntries)break}while(map.size>maxEntries)map.delete(map.keys().next().value)}
