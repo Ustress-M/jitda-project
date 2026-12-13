@@ -438,9 +438,10 @@ const server = http.createServer(async (req, res) => {
         if(assessment.publicTest)return json(res,409,{error:'공개 가상 테스트 평가는 다른 체험자를 위해 종료할 수 없습니다.'});
         const body = await bodyJson(req);
         if(body.status==='진행 중'){
-          if(assessment.status!=='종료')return json(res,409,{error:'종료된 평가만 재개할 수 있습니다.'});
+          if(refreshAssessmentStatus(assessment)!=='종료')return json(res,409,{error:'종료된 평가만 재개할 수 있습니다.'});
           const endsAt=new Date(body.endsAt);if(Number.isNaN(endsAt.getTime())||endsAt.getTime()<=Date.now())return json(res,400,{error:'재개할 종료 시간은 현재보다 뒤로 설정해 주세요.'});
-          delete assessment.closedAt;delete assessment.closeReason;assessment.endsAt=endsAt.toISOString();assessment.status='진행 중';assessment.reopenedAt=new Date().toISOString();assessment.statusHistory=[...(assessment.statusHistory||[]),{status:'진행 중',at:assessment.reopenedAt,reason:cleanText(body.reason,300)||'교사가 평가를 재개했습니다.'}];await saveStore();return json(res,200,{assessment});
+          let resetSessions=0;if(body.resetSessions===true){const now=new Date().toISOString();for(const submission of Object.values(store.submissions)){if(submission.assessmentId!==assessment.id||submission.status==='제출 완료')continue;if(submission.sessionHash||!submission.accessResetAt){submission.sessionHash='';submission.accessResetAt=now;submission.updatedAt=now;submission.activity.push({type:'접속 초기화',at:now,detail:'평가 재개와 함께 교사가 미제출 학생의 로그인 세션을 초기화했습니다. 저장된 답안은 유지됩니다.'});if(submission.activity.length>500)submission.activity.splice(0,submission.activity.length-500);liveStudentScreens.delete(submission.id);liveScreenLastPostAt.delete(submission.id);resetSessions++}}}
+          delete assessment.closedAt;delete assessment.closeReason;assessment.endsAt=endsAt.toISOString();assessment.status='진행 중';assessment.reopenedAt=new Date().toISOString();assessment.statusHistory=[...(assessment.statusHistory||[]),{status:'진행 중',at:assessment.reopenedAt,reason:cleanText(body.reason,300)||'교사가 평가를 재개했습니다.'}];await saveStore();return json(res,200,{assessment,resetSessions,preservedAnswers:true});
         }
         if (body.status !== '종료') return json(res, 400, { error: '지원하지 않는 평가 상태입니다.' });
         if (assessment.status === '종료') return json(res, 409, { error: '이미 종료된 평가입니다.' });
