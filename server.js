@@ -27,6 +27,9 @@ const loginAttempts = new Map();
 const studentJoinAttempts = new Map();
 const studentJoinIpAttempts = new Map();
 const studentRunAttempts = new Map();
+const liveStudentScreens = new Map();
+const liveScreenCleanup = setInterval(()=>{const cutoff=Date.now()-30_000;for(const [submissionId,snapshot] of liveStudentScreens)if(Date.parse(snapshot.updatedAt)<cutoff)liveStudentScreens.delete(submissionId)},10_000);
+liveScreenCleanup.unref();
 let recoveredFromBackup = false;
 let legacyPlaintextStore = false;
 
@@ -312,7 +315,7 @@ const server = http.createServer(async (req, res) => {
         const token = randomBytes(32).toString('base64url'), submissionId = randomBytes(16).toString('hex');
         const assessmentSubmissions = Object.values(store.submissions).filter(item => item.assessmentId === assessment.id);
         if (!assessment.publicTest&&assessmentSubmissions.some(item => item.studentNo === studentNo)) return json(res, 409, { error: '이미 이 평가에 참여한 학번입니다. 교사에게 확인해 주세요.' });
-        const joinedAt=new Date().toISOString();store.submissions[submissionId] = { id: submissionId, sessionHash: createHash('sha256').update(token).digest('hex'), assessmentId: assessment.id, studentNo, name, noticeConfirmedAt: joinedAt, noticeVersion: '2026-12-ai-processing-v1', code: '', input:'',notebook:[{id:'cell-1',code:''}],saveVersion:0,revisions: [], status: '작성 중', joinedAt, updatedAt: joinedAt, savedAt: null, submittedAt: null, activity: [{type:'접속',at:joinedAt,detail:'평가에 참여했습니다.'}] };
+        const joinedAt=new Date().toISOString();store.submissions[submissionId] = { id: submissionId, sessionHash: createHash('sha256').update(token).digest('hex'), assessmentId: assessment.id, studentNo, name, noticeConfirmedAt: joinedAt, noticeVersion: '2026-12-live-notebook-view-v2', code: '', input:'',notebook:[{id:'cell-1',code:''}],saveVersion:0,revisions: [], status: '작성 중', joinedAt, updatedAt: joinedAt, savedAt: null, submittedAt: null, activity: [{type:'접속',at:joinedAt,detail:'평가에 참여했습니다.'}] };
         studentJoinAttempts.delete(attemptKey);
         await saveStore();
         return json(res, 200, { token, submissionId, assessment: { id: assessment.id, title: assessment.title, targetClass: assessment.targetClass, startsAt: assessment.startsAt, endsAt: assessment.endsAt, pasteSetting: assessment.pasteSetting }, submission: { studentNo, name, code: '', input:'', notebook:[{id:'cell-1',code:''}],saveVersion:0,status: '작성 중' } });
@@ -321,6 +324,14 @@ const server = http.createServer(async (req, res) => {
         const session = studentSession(sessionToken(req));
         if (!session && req.method === 'GET' && pathname === '/api/student/current') return json(res, 200, { authenticated: false });
         if (!session) return json(res, 401, { error: '평가 참여 세션이 만료됐습니다. 참여 코드를 다시 입력해 주세요.' });
+        if(req.method==='POST'&&pathname==='/api/student/live-screen'){
+          if(session.item.status==='제출 완료')return json(res,409,{error:'제출 완료 후에는 실시간 화면을 전송하지 않습니다.'});
+          const assessment=findAssessment(session.item.assessmentId);if(!assessment||assessment.closedAt||refreshAssessmentStatus(assessment)==='종료')return json(res,410,{error:'평가가 종료되어 실시간 화면을 전송할 수 없습니다.'});
+          const body=await bodyJson(req),cells=normalizeNotebook(body.cells),cellIds=new Set(cells.map(cell=>cell.id)),source=body.outputs&&typeof body.outputs==='object'?body.outputs:{};
+          const outputs={};for(const [id,result] of Object.entries(source).slice(0,20)){if(!cellIds.has(id)||!result||typeof result!=='object')continue;outputs[id]={stdout:clipText(result.stdout,1200),stderr:clipText(result.stderr,500),error:clipText(result.error,500),status:cleanText(result.status,20)}}
+          const snapshot={assessmentId:assessment.id,submissionId:session.submissionId,name:session.item.name,studentNo:session.item.studentNo,status:session.item.status,cells:cells.map(cell=>({id:cell.id,code:cell.code.slice(0,4000)})),input:typeof body.input==='string'?body.input.slice(0,2000):'',outputs,visible:body.visible!==false,focused:Boolean(body.focused),updatedAt:new Date().toISOString()};
+          liveStudentScreens.set(session.submissionId,snapshot);return json(res,200,{ok:true,updatedAt:snapshot.updatedAt});
+        }
         if (req.method === 'GET' && pathname === '/api/student/current') {
           const assessment = findAssessment(session.item.assessmentId);
           if (!assessment) return json(res, 404, { error: '평가를 찾지 못했습니다.' });
@@ -355,11 +366,17 @@ const server = http.createServer(async (req, res) => {
           const assessment = findAssessment(session.item.assessmentId);
           if (assessment && (assessment.closedAt||refreshAssessmentStatus(assessment)==='종료')) return json(res, 410, { error: '평가가 종료되어 제출할 수 없습니다.' });
           const body = await bodyJson(req),version=Number(body.version);if(!Number.isSafeInteger(version)||version<1||version>1_000_000_000)return json(res,400,{error:'제출 순서 번호가 올바르지 않습니다. 새로고침 후 다시 제출해 주세요.'});if(version<=Number(session.item.saveVersion||0))return json(res,409,{error:'이 기기에 최신 저장되지 않은 노트북 변경이 있습니다. 저장 순서를 확인하고 다시 제출해 주세요.',saveVersion:session.item.saveVersion});const notebook=normalizeNotebook(body.cells,typeof body.code==='string'?body.code:''),code=flattenNotebook(notebook),input=typeof body.input==='string'?body.input.slice(0,8000):session.item.input||''; if(session.item.code!==code||JSON.stringify(session.item.notebook||[])!==JSON.stringify(notebook)||session.item.input!==input){session.item.revisions=session.item.revisions||[];if(session.item.code||session.item.notebook?.some(cell=>cell.code)||session.item.input)session.item.revisions.push({version:session.item.revisions.length+1,code:session.item.code,notebook:session.item.notebook||[],input:session.item.input||'',savedAt:session.item.savedAt||session.item.updatedAt});if(session.item.revisions.length>3)session.item.revisions.shift()}session.item.code=code;session.item.notebook=notebook;session.item.input=input;session.item.saveVersion=version;session.item.status = '제출 완료'; session.item.updatedAt = new Date().toISOString(); session.item.savedAt = session.item.updatedAt; session.item.submittedAt = session.item.updatedAt;session.item.activity.push({type:'제출',at:session.item.submittedAt,detail:'학생이 최종 답안을 제출했습니다.'});if(session.item.activity.length>500)session.item.activity.splice(0,session.item.activity.length-500);
-          await saveStore(); return json(res, 200, { ok: true, submittedAt: session.item.submittedAt, saveVersion:session.item.saveVersion,status: session.item.status });
+          await saveStore();const liveSnapshot=liveStudentScreens.get(session.item.id);if(liveSnapshot){liveSnapshot.status='제출 완료';liveSnapshot.updatedAt=session.item.submittedAt;liveStudentScreens.set(session.item.id,liveSnapshot)}return json(res, 200, { ok: true, submittedAt: session.item.submittedAt, saveVersion:session.item.saveVersion,status: session.item.status });
         }
         return json(res, 404, { error: '요청을 찾지 못했습니다.' });
       }
       if (!isTeacher(req)) return json(res, 401, { error: '교사 로그인이 필요합니다.' });
+      const liveScreensMatch=pathname.match(/^\/api\/teacher\/assessments\/([^/]+)\/live-screens$/);
+      if(req.method==='GET'&&liveScreensMatch){
+        const assessment=findAssessment(decodeURIComponent(liveScreensMatch[1]));if(!assessment)return json(res,404,{error:'수행평가를 찾지 못했습니다.'});
+        const since=Number(url.searchParams.get('since'))||0,now=Date.now(),submissions=Object.values(store.submissions).filter(item=>item.assessmentId===assessment.id);
+        return json(res,200,{serverTime:new Date(now).toISOString(),screens:submissions.map(item=>{const snapshot=liveStudentScreens.get(item.id),updatedAt=Date.parse(snapshot?.updatedAt||'')||0,fresh=updatedAt>0&&now-updatedAt<8_000;return {submissionId:item.id,name:item.name,studentNo:item.studentNo,status:item.status,screen:fresh&&(!since||updatedAt>since)?snapshot:null,updatedAt:fresh?snapshot.updatedAt:null,stale:!fresh}})});
+      }
       if (req.method === 'GET' && pathname === '/api/teacher/storage') {
         let backup={available:false,createdAt:null,bytes:0};
         try{const info=await stat(backupFile);backup={available:true,createdAt:info.mtime.toISOString(),bytes:info.size}}catch{}
