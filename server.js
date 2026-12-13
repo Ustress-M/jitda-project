@@ -28,7 +28,9 @@ const studentJoinAttempts = new Map();
 const studentJoinIpAttempts = new Map();
 const studentRunAttempts = new Map();
 const liveStudentScreens = new Map();
-const liveScreenCleanup = setInterval(()=>{const cutoff=Date.now()-30_000;for(const [submissionId,snapshot] of liveStudentScreens)if(Date.parse(snapshot.updatedAt)<cutoff)liveStudentScreens.delete(submissionId)},10_000);
+const liveScreenLastPostAt = new Map();
+let liveScreenSequence=0;
+const liveScreenCleanup = setInterval(()=>{const cutoff=Date.now()-30_000;for(const [submissionId,snapshot] of liveStudentScreens)if(Date.parse(snapshot.updatedAt)<cutoff){liveStudentScreens.delete(submissionId);liveScreenLastPostAt.delete(submissionId)}},10_000);
 liveScreenCleanup.unref();
 let recoveredFromBackup = false;
 let legacyPlaintextStore = false;
@@ -327,10 +329,11 @@ const server = http.createServer(async (req, res) => {
         if(req.method==='POST'&&pathname==='/api/student/live-screen'){
           if(session.item.status==='제출 완료')return json(res,409,{error:'제출 완료 후에는 실시간 화면을 전송하지 않습니다.'});
           const assessment=findAssessment(session.item.assessmentId);if(!assessment||assessment.closedAt||refreshAssessmentStatus(assessment)==='종료')return json(res,410,{error:'평가가 종료되어 실시간 화면을 전송할 수 없습니다.'});
+          const now=Date.now(),lastPostAt=liveScreenLastPostAt.get(session.submissionId)||0;if(now-lastPostAt<450)return json(res,429,{error:'실시간 화면은 0.5초 간격으로만 갱신됩니다.'});
           const body=await bodyJson(req),cells=normalizeNotebook(body.cells),cellIds=new Set(cells.map(cell=>cell.id)),source=body.outputs&&typeof body.outputs==='object'?body.outputs:{};
           const outputs={};for(const [id,result] of Object.entries(source).slice(0,20)){if(!cellIds.has(id)||!result||typeof result!=='object')continue;outputs[id]={stdout:clipText(result.stdout,1200),stderr:clipText(result.stderr,500),error:clipText(result.error,500),status:cleanText(result.status,20)}}
-          const snapshot={assessmentId:assessment.id,submissionId:session.submissionId,name:session.item.name,studentNo:session.item.studentNo,status:session.item.status,cells:cells.map(cell=>({id:cell.id,code:cell.code.slice(0,4000)})),input:typeof body.input==='string'?body.input.slice(0,2000):'',outputs,visible:body.visible!==false,focused:Boolean(body.focused),updatedAt:new Date().toISOString()};
-          liveStudentScreens.set(session.submissionId,snapshot);return json(res,200,{ok:true,updatedAt:snapshot.updatedAt});
+          const snapshot={assessmentId:assessment.id,submissionId:session.submissionId,name:session.item.name,studentNo:session.item.studentNo,status:session.item.status,cells:cells.map(cell=>({id:cell.id,code:cell.code.slice(0,4000)})),input:typeof body.input==='string'?body.input.slice(0,2000):'',outputs,visible:body.visible!==false,focused:Boolean(body.focused),sequence:++liveScreenSequence,updatedAt:new Date().toISOString()};
+          liveStudentScreens.set(session.submissionId,snapshot);liveScreenLastPostAt.set(session.submissionId,now);return json(res,200,{ok:true,sequence:snapshot.sequence,updatedAt:snapshot.updatedAt});
         }
         if (req.method === 'GET' && pathname === '/api/student/current') {
           const assessment = findAssessment(session.item.assessmentId);
@@ -375,7 +378,7 @@ const server = http.createServer(async (req, res) => {
       if(req.method==='GET'&&liveScreensMatch){
         const assessment=findAssessment(decodeURIComponent(liveScreensMatch[1]));if(!assessment)return json(res,404,{error:'수행평가를 찾지 못했습니다.'});
         const since=Number(url.searchParams.get('since'))||0,now=Date.now(),submissions=Object.values(store.submissions).filter(item=>item.assessmentId===assessment.id);
-        return json(res,200,{serverTime:new Date(now).toISOString(),screens:submissions.map(item=>{const snapshot=liveStudentScreens.get(item.id),updatedAt=Date.parse(snapshot?.updatedAt||'')||0,fresh=updatedAt>0&&now-updatedAt<8_000;return {submissionId:item.id,name:item.name,studentNo:item.studentNo,status:item.status,screen:fresh&&(!since||updatedAt>since)?snapshot:null,updatedAt:fresh?snapshot.updatedAt:null,stale:!fresh}})});
+        return json(res,200,{serverTime:new Date(now).toISOString(),screens:submissions.map(item=>{const snapshot=liveStudentScreens.get(item.id),updatedAt=Date.parse(snapshot?.updatedAt||'')||0,fresh=updatedAt>0&&now-updatedAt<8_000;return {submissionId:item.id,name:item.name,studentNo:item.studentNo,status:item.status,screen:fresh&&(!since||Number(snapshot.sequence)>since)?snapshot:null,updatedAt:fresh?snapshot.updatedAt:null,stale:!fresh}})});
       }
       if (req.method === 'GET' && pathname === '/api/teacher/storage') {
         let backup={available:false,createdAt:null,bytes:0};
