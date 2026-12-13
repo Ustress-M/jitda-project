@@ -329,7 +329,7 @@ const server = http.createServer(async (req, res) => {
         if(req.method==='POST'&&pathname==='/api/student/live-screen'){
           if(session.item.status==='제출 완료')return json(res,409,{error:'제출 완료 후에는 실시간 화면을 전송하지 않습니다.'});
           const assessment=findAssessment(session.item.assessmentId);if(!assessment||assessment.closedAt||refreshAssessmentStatus(assessment)==='종료')return json(res,410,{error:'평가가 종료되어 실시간 화면을 전송할 수 없습니다.'});
-          const now=Date.now(),lastPostAt=liveScreenLastPostAt.get(session.submissionId)||0;if(now-lastPostAt<450)return json(res,429,{error:'실시간 화면은 0.5초 간격으로만 갱신됩니다.'});
+          const now=Date.now(),lastPostAt=liveScreenLastPostAt.get(session.submissionId)||0;if(now-lastPostAt<500)return json(res,429,{error:'실시간 화면은 0.5초 간격으로만 갱신됩니다.'});
           const body=await bodyJson(req),cells=normalizeNotebook(body.cells),cellIds=new Set(cells.map(cell=>cell.id)),source=body.outputs&&typeof body.outputs==='object'?body.outputs:{};
           const outputs={};for(const [id,result] of Object.entries(source).slice(0,20)){if(!cellIds.has(id)||!result||typeof result!=='object')continue;outputs[id]={stdout:clipText(result.stdout,1200),stderr:clipText(result.stderr,500),error:clipText(result.error,500),status:cleanText(result.status,20)}}
           const snapshot={assessmentId:assessment.id,submissionId:session.submissionId,name:session.item.name,studentNo:session.item.studentNo,status:session.item.status,cells:cells.map(cell=>({id:cell.id,code:cell.code.slice(0,4000)})),input:typeof body.input==='string'?body.input.slice(0,2000):'',outputs,visible:body.visible!==false,focused:Boolean(body.focused),sequence:++liveScreenSequence,updatedAt:new Date().toISOString()};
