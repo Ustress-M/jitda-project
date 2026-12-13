@@ -1,0 +1,21 @@
+{
+  "name": "codecheck-teacher-console",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "start:local": "node --env-file-if-exists=.env start-local.js",
+    "deploy:local": "docker compose --env-file .env -f compose.local.yml up -d --build",
+    "stop:local": "docker compose --env-file .env -f compose.local.yml down",
+    "start:runner": "node --env-file-if-exists=.env runner.js",
+    "check": "node --check server.js && node --check runner.js && node --check runner.integration-test.mjs && node --check server.integration-test.mjs && node --check local-start.integration-test.mjs && node --check upstage.integration-test.mjs && node --check public-demo.integration-test.mjs && node --check provider.integration-test.mjs",
+    "test:runner": "node runner.integration-test.mjs",
+    "test:operations": "node server.integration-test.mjs",
+    "test:local": "node local-start.integration-test.mjs",
+    "test:upstage": "node --env-file-if-exists=.env upstage.integration-test.mjs",
+    "test:public-demo": "node public-demo.integration-test.mjs",
+    "test:provider": "node provider.integration-test.mjs",
+    "test": "npm run check && npm run test:runner && npm run test:operations && npm run test:local && npm run test:public-demo && npm run test:provider"
+  }
+}

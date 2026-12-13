@@ -1,0 +1,68 @@
+services:
+  codecheck-runner:
+    build:
+      context: .
+      dockerfile: Dockerfile.runner-service
+    image: codecheck-runner-service:1.0
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 128
+    environment:
+      RUNNER_HOST: 0.0.0.0
+      RUNNER_PORT: "3001"
+      DOCKER_SOCKET_PATH: /var/run/docker.sock
+      PYTHON_RUNNER_IMAGE: codecheck-python-runner:3.12
+      RUNNER_SHARED_KEY: ${RUNNER_SHARED_KEY:?Set RUNNER_SHARED_KEY in .env}
+    expose:
+      - "3001"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    security_opt:
+      - no-new-privileges:true
+
+  codecheck-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: codecheck-app:1.0
+    restart: unless-stopped
+    mem_limit: 1g
+    cpus: 1.5
+    pids_limit: 128
+    env_file:
+      - .env
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3000"
+      DATA_DIR: /app/data
+      RUNNER_URL: http://codecheck-runner:3001/execute
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - codecheck-local-data:/app/data
+    depends_on:
+      codecheck-runner:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,noexec,nosuid,nodev
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+volumes:
+  codecheck-local-data:

@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+.runner.env
+!.runner.env.example
+data/
+.opencode/
+node_modules/
+.runtime-logs/

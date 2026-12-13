@@ -1,0 +1,64 @@
+services:
+  codecheck-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: codecheck-app:1.0
+    restart: unless-stopped
+    mem_limit: 1g
+    cpus: 1.5
+    pids_limit: 128
+    env_file:
+      - .env
+    environment:
+      PORT: "3000"
+      DATA_DIR: /app/data
+      RUNNER_URL: ${RUNNER_URL:?Set RUNNER_URL to the private Docker Runner address}
+      RUNNER_SHARED_KEY: ${RUNNER_SHARED_KEY:?Set RUNNER_SHARED_KEY in the app and runner environments}
+      AI_API_URL: ${AI_API_URL:-https://api.upstage.ai/v1/chat/completions}
+      AI_API_KEY: ${AI_API_KEY:-}
+      UPSTAGE_API_KEY: ${UPSTAGE_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-}
+      UPSTAGE_MODEL: ${UPSTAGE_MODEL:-solar-pro-4}
+      AI_PROVIDER_NAME: ${AI_PROVIDER_NAME:-Upstage}
+      TEACHER_ACCESS_CODE: ${TEACHER_ACCESS_CODE:?Set a unique TEACHER_ACCESS_CODE}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:?Set a persistent DATA_ENCRYPTION_KEY and protect its backup}
+    expose:
+      - "3000"
+    volumes:
+      - codecheck-data:/app/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,noexec,nosuid,nodev
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?Set APP_DOMAIN to your public domain}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      codecheck-app:
+        condition: service_healthy
+
+volumes:
+  codecheck-data:
+  caddy-data:
+  caddy-config:

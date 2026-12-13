@@ -1,0 +1,30 @@
+services:
+  codecheck-runner:
+    build:
+      context: .
+      dockerfile: Dockerfile.runner-service
+    image: codecheck-runner-service:1.0
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 128
+    env_file:
+      - .runner.env
+    environment:
+      RUNNER_HOST: 0.0.0.0
+      RUNNER_PORT: "3001"
+      DOCKER_SOCKET_PATH: /var/run/docker.sock
+      PYTHON_RUNNER_IMAGE: codecheck-python-runner:3.12
+      RUNNER_SHARED_KEY: ${RUNNER_SHARED_KEY:?Set the same RUNNER_SHARED_KEY used by the app}
+    ports:
+      - "${RUNNER_BIND_IP:-127.0.0.1}:3001:3001"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    security_opt:
+      - no-new-privileges:true

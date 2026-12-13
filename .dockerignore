@@ -1,0 +1,8 @@
+.env
+.env.*
+.runner.env
+data/
+.git/
+.opencode/
+node_modules/
+*.csv
