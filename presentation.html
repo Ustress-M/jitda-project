@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101510">
+  <meta name="theme-color" content="#f7f8f4">
   <title>코드체크 | 발표</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
-    :root{--bg:#101510;--panel:#1a211b;--ink:#f2f4eb;--muted:#acb4a8;--line:#394239;--lime:#d7ff74;--mint:#83d8b1;--amber:#ffd082;--red:#ff9c8c;--mono:'DM Mono',monospace;--sans:'Manrope','Noto Sans KR',sans-serif;--slide-w:1440;--slide-h:810}
+    :root{--bg:#f7f8f4;--panel:#ffffff;--ink:#17251d;--muted:#526157;--line:#d9e2d8;--lime:#26724a;--mint:#18745b;--amber:#8b5b13;--red:#a54132;--mono:'DM Mono',monospace;--sans:'Noto Sans KR','Manrope',sans-serif;--slide-w:1440;--slide-h:810}
     @media print{@page{size:13.333in 7.5in;margin:0}html,body{width:auto;height:auto;overflow:visible;background:#101510!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.deck{position:static;display:block;background:none}.stage{width:13.333in;height:auto;overflow:visible;container-type:normal}.slide{position:relative!important;visibility:visible!important;opacity:1!important;width:13.333in;height:7.5in;page-break-after:always;break-after:page;padding:.83in .96in .77in}.slide::before{display:none}.slide>*{font-size:inherit}.slide-kicker{font-size:11pt}h1{font-size:68pt}h2{font-size:43pt}h3{font-size:18pt}.lead{font-size:18pt}.problem-card strong,.feature-line{font-size:13pt}.problem-card small,.flow-card p,.stat span,.ethics-card p,.arch-box small,.roadmap-item p{font-size:10pt}.problem-no,.flow-num,.eyebrow,.cover-footer,.footer-line{font-size:10pt}.stat b{font-size:21pt}.flow-card h3,.roadmap-item h3{font-size:14pt}.controls,.progress,.help,.speaker-note,.overview{display:none!important}}
   </style>
   <style>
@@ -54,6 +54,33 @@
       .help{display:none}.stage{width:100vw;height:100dvh}.slide{overflow-y:auto;justify-content:flex-start;padding:10vh 7vw 14vh;gap:4vh}.slide-kicker{font-size:3.2vw;margin-bottom:1vh}h1{font-size:clamp(42px,10vw,76px);max-width:11ch}h2{font-size:clamp(34px,7.5vw,58px);max-width:18ch}.lead{font-size:clamp(17px,3.6vw,24px);margin-top:1vh}.cover{justify-content:center;padding-bottom:14vh}.cover-mark{right:7vw;top:7vh;width:30vw;height:30vw;opacity:.55}.mark-center{width:8vw;height:8vw;font-size:4vw}.cover-tag{font-size:2.8vw;margin-top:1vh}.cover-footer,.footer-line{position:static;left:auto;right:auto;bottom:auto;width:100%;margin-top:auto;font-size:2.2vw;gap:1em}.split,.split-feature{grid-template-columns:1fr;gap:3vh;align-items:start}.problem-stack{grid-template-columns:1fr 1fr;gap:2vw}.problem-card{grid-template-columns:2.5em 1fr;padding:2.5vw;gap:2vw}.problem-card strong{font-size:3vw}.problem-card small{font-size:2.4vw}.problem-no,.flow-num,.eyebrow{font-size:2.5vw}.flow{grid-template-columns:1fr 1fr;gap:2vw;margin-top:0}.flow-card{min-height:0;padding:3vw}.flow-card h3{font-size:4vw;margin-top:2vh}.flow-card p{font-size:2.8vw}.flow-card:not(:last-child)::after{display:none}.feature-list{gap:1vh;margin-top:2vh}.feature-line{font-size:3vw}.stat-band{margin-top:2vh}.stat{padding:2.5vw}.stat b{font-size:5vw}.stat span{font-size:2.4vw}.notebook-window{max-width:100%;transform:none}.window-head{font-size:2.6vw}.cell-label,.cell pre,.cell output{font-size:2.6vw}.viewer-top{font-size:2.6vw}.live-indicator{font-size:2.2vw}.student-tile header{font-size:2.2vw}.student-tile pre{height:12vw;font-size:1.9vw}.viewer-caption{font-size:2.2vw}.grid-two{gap:2vw;margin-top:0}.ethics-card{min-height:0;padding:3vw}.ethics-card h3{font-size:3.6vw}.ethics-card p{font-size:2.7vw}.pill{font-size:2vw}.architecture{grid-template-columns:1fr;gap:1vh;margin-top:0}.arch-arrow{justify-self:center;transform:rotate(90deg)}.arch-box{min-height:0;padding:3vw}.arch-box strong{font-size:3.5vw}.arch-box small,.arch-note{font-size:2.6vw}.roadmap{grid-template-columns:1fr;gap:1vh;margin-top:0}.roadmap-item{padding:3vw}.roadmap-item span{font-size:2.1vw}.roadmap-item h3{font-size:3.5vw;margin-top:1vh}.roadmap-item p{font-size:2.6vw}.closing h2{font-size:clamp(42px,9vw,68px)}.closing-label{font-size:3vw}.controls{bottom:10px;gap:3px;padding:5px}.controls button{width:38px;height:38px}.counter{min-width:54px;font-size:.72rem}.speaker-note{left:8px;right:8px;bottom:58px;max-width:none;font-size:.75rem}.overview{padding:4vh 5vw}.overview-grid{grid-template-columns:1fr 1fr}.overview button{min-height:90px;padding:10px}.overview button span{font-size:12px}
     }
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+    /* Bright presentation palette with Korean webfont as the primary typeface. */
+    html,body{font-family:'Noto Sans KR','Manrope',sans-serif;color:#17251d;background:#f7f8f4}
+    .deck{background:radial-gradient(ellipse at 80% 10%,#e8f0e5 0%,#f7f8f4 55%,#eef3ec 100%)}
+    .stage{background:#f7f8f4}
+    .slide{background:linear-gradient(135deg,#fff 0%,#f8faf6 68%,#f0f5ef 100%)}
+    .slide::before{background:linear-gradient(115deg,transparent 0 65%,#26724a08 65% 65.15%,transparent 65.15%),radial-gradient(ellipse at 84% 22%,#75a98220,transparent 26%)}
+    .lead{color:#43534a}.muted,.eyebrow{color:#58685e}
+    .cover-mark{border-color:#26724a45}.cover-mark::before,.cover-mark::after{border-color:#26724a35}.cover-mark::after{border-color:#26724a70}
+    .mark-center{color:#fff;background:#26724a}
+    .cover-footer,.footer-line{color:#627067}
+    .problem-card,.ethics-card,.arch-box,.roadmap-item{background:#fff;border-color:#dbe5da;box-shadow:0 8px 24px #223d2710}
+    .flow-card{background:linear-gradient(145deg,#fff,#f0f5ef);border-color:#d9e4d8;box-shadow:0 8px 24px #223d2710}
+    .flow-card p,.problem-card small,.ethics-card p,.arch-box small,.roadmap-item p{color:#56645a}
+    .stat-band{background:#d7e2d6;border-color:#d7e2d6}.stat{background:#fff}.stat span{color:#58685e}
+    .feature-line{color:#34443a}.feature-line i{background:#e8f2e7;color:#26724a}
+    .notebook-window,.viewer-wrap{background:#fff;border-color:#cfdccf;box-shadow:0 16px 40px #1c352514}
+    .window-head{background:#f0f5ef;border-color:#d8e2d6;color:#33443a}.window-dots i{background:#9bac9b}
+    .cell{border-color:#d9e2d8}.cell-label{background:#edf3ec;color:#536157}.cell pre{color:#213a2b}.cell output{border-color:#dbe5d9;color:#18745b}
+    .viewer-top{color:#536157}.student-tile{background:#fff;border-color:#dbe4da}.student-tile header{background:#eff4ed;border-color:#dbe4da;color:#26372d}.student-tile pre{color:#2b4334}.viewer-caption{color:#58685e}
+    .pill{border-color:#9bb99d;color:#246b45;background:#f2f8ef}
+    .arch-arrow{color:#26724a}.arch-note{color:#536157}
+    .closing{background:radial-gradient(ellipse at 72% 45%,#dcebd8 0%,transparent 44%),linear-gradient(135deg,#fff,#f4f8f2)}
+    .controls{background:#ffffffed;border-color:#d3ded1;box-shadow:0 8px 30px #20372620}.controls button{background:#edf3ec;color:#26372d}.controls button:hover{background:#deeadc;color:#1d6942}.controls button:focus-visible{outline-color:#26724a}
+    .counter{color:#24372b}.progress{background:#26724a;box-shadow:0 0 12px #26724a55}.help{color:#59695e}
+    .speaker-note{background:#fff;border-color:#d6e1d5;color:#26372d;box-shadow:0 8px 28px #20372620}
+    .overview{background:#f7f8f4f5}.overview button{background:#fff;border-color:#d6e1d5;color:#17251d;box-shadow:0 6px 20px #20372610}.overview button:hover,.overview button:focus-visible{border-color:#26724a;outline-color:#26724a}
+    @media print{html,body,.deck,.stage,.slide{background:#fff!important;color:#17251d!important}}
   </style>
 </head>
 <body>
