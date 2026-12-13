@@ -314,6 +314,8 @@ const server = http.createServer(async (req, res) => {
         if(pinAttempts.length>=6)return json(res,429,{error:'이 학생의 입장 확인 시도가 잠시 제한됐습니다. 10분 뒤 다시 시도하거나 교사에게 문의해 주세요.'});
         pinAttempts.push(nowAttempt);studentJoinAttempts.set(attemptKey,pinAttempts);
         if (!rosterStudent || !/^\d{6}$/.test(providedPin) || !safeEqual(providedPin,studentAccessPin(assessment.id,roster.version,studentNo))) return json(res, 403, { error: '평가 대상 정보가 확인되지 않습니다. 학번·이름·PIN을 확인하거나 교사에게 문의해 주세요.' });
+        const resetSubmission=Object.values(store.submissions).find(item=>item.assessmentId===assessment.id&&item.studentNo===studentNo&&item.name===name&&item.accessResetAt&&!item.sessionHash);
+        if(resetSubmission){const token=randomBytes(32).toString('base64url'),joinedAt=new Date().toISOString();resetSubmission.sessionHash=createHash('sha256').update(token).digest('hex');resetSubmission.accessResetAt=null;resetSubmission.updatedAt=joinedAt;resetSubmission.activity.push({type:'접속 재연결',at:joinedAt,detail:'교사 요청으로 접속 세션을 초기화한 뒤 재입장했습니다. 저장 답안은 보존했습니다.'});if(resetSubmission.activity.length>500)resetSubmission.activity.splice(0,resetSubmission.activity.length-500);studentJoinAttempts.delete(attemptKey);await saveStore();return json(res,200,{token,submissionId:resetSubmission.id,assessment:{id:assessment.id,title:assessment.title,targetClass:assessment.targetClass,startsAt:assessment.startsAt,endsAt:assessment.endsAt,pasteSetting:assessment.pasteSetting},submission:{studentNo,name,code:resetSubmission.code||'',input:resetSubmission.input||'',notebook:resetSubmission.notebook||[{id:'cell-1',code:resetSubmission.code||''}],saveVersion:Number(resetSubmission.saveVersion)||0,status:resetSubmission.status,savedAt:resetSubmission.savedAt}})}
         const token = randomBytes(32).toString('base64url'), submissionId = randomBytes(16).toString('hex');
         const assessmentSubmissions = Object.values(store.submissions).filter(item => item.assessmentId === assessment.id);
         if (!assessment.publicTest&&assessmentSubmissions.some(item => item.studentNo === studentNo)) return json(res, 409, { error: '이미 이 평가에 참여한 학번입니다. 교사에게 확인해 주세요.' });
@@ -403,7 +405,7 @@ const server = http.createServer(async (req, res) => {
       if(editAssessmentMatch&&req.method==='PUT'){
         const assessment=findAssessment(decodeURIComponent(editAssessmentMatch[1]));if(!assessment)return json(res,404,{error:'수행평가를 찾지 못했습니다.'});
         if(assessment.publicTest)return json(res,409,{error:'공개 가상 테스트 평가는 수정할 수 없습니다.'});
-        if(assessment.closedAt)return json(res,409,{error:'교사가 종료한 평가는 수정할 수 없습니다. 새 평가를 만들어 주세요.'});
+        if(assessment.closedAt)return json(res,409,{error:'종료된 평가는 먼저 재개한 뒤 수정할 수 있습니다.'});
         if(Object.values(store.submissions).some(item=>item.assessmentId===assessment.id))return json(res,409,{error:'학생 입장 기록이 있어 평가를 수정할 수 없습니다. 새 평가를 만들어 주세요.'});
         const body=await bodyJson(req),title=cleanText(body.title,120),targetClass=cleanText(body.targetClass,80),startsAt=new Date(body.startsAt),endsAt=new Date(body.endsAt);
         if(!title||!targetClass||Number.isNaN(startsAt.getTime())||Number.isNaN(endsAt.getTime())||endsAt<=startsAt)return json(res,400,{error:'평가명·대상 학급·시작·종료 시간을 확인해 주세요.'});
@@ -434,11 +436,20 @@ const server = http.createServer(async (req, res) => {
         if (!assessment) return json(res, 404, { error: '평가를 찾지 못했습니다.' });
         if(assessment.publicTest)return json(res,409,{error:'공개 가상 테스트 평가는 다른 체험자를 위해 종료할 수 없습니다.'});
         const body = await bodyJson(req);
-        if (body.status !== '종료') return json(res, 400, { error: '현재는 평가 종료만 처리할 수 있습니다.' });
+        if(body.status==='진행 중'){
+          if(assessment.status!=='종료')return json(res,409,{error:'종료된 평가만 재개할 수 있습니다.'});
+          const endsAt=new Date(body.endsAt);if(Number.isNaN(endsAt.getTime())||endsAt.getTime()<=Date.now())return json(res,400,{error:'재개할 종료 시간은 현재보다 뒤로 설정해 주세요.'});
+          delete assessment.closedAt;delete assessment.closeReason;assessment.endsAt=endsAt.toISOString();assessment.status='진행 중';assessment.reopenedAt=new Date().toISOString();assessment.statusHistory=[...(assessment.statusHistory||[]),{status:'진행 중',at:assessment.reopenedAt,reason:cleanText(body.reason,300)||'교사가 평가를 재개했습니다.'}];await saveStore();return json(res,200,{assessment});
+        }
+        if (body.status !== '종료') return json(res, 400, { error: '지원하지 않는 평가 상태입니다.' });
         if (assessment.status === '종료') return json(res, 409, { error: '이미 종료된 평가입니다.' });
         assessment.status = '종료'; assessment.closedAt = new Date().toISOString(); assessment.closeReason = cleanText(body.reason, 300);
         assessment.statusHistory = [...(assessment.statusHistory || []), { status: '종료', at: assessment.closedAt, reason: assessment.closeReason }];
         await saveStore(); return json(res, 200, { assessment });
+      }
+      const resetAccessMatch=pathname.match(/^\/api\/teacher\/assessments\/([^/]+)\/submissions\/([^/]+)\/reset-access$/);
+      if(resetAccessMatch&&req.method==='POST'){
+        const assessment=findAssessment(decodeURIComponent(resetAccessMatch[1])),submission=store.submissions[decodeURIComponent(resetAccessMatch[2])];if(!assessment||!submission||submission.assessmentId!==assessment.id)return json(res,404,{error:'해당 평가의 학생 접속 기록을 찾지 못했습니다.'});if(assessment.publicTest)return json(res,409,{error:'공개 가상 평가에서는 접속 기록을 초기화할 수 없습니다.'});if(submission.status==='제출 완료')return json(res,409,{error:'제출이 완료된 학생의 접속은 초기화할 수 없습니다.'});if(assessment.closedAt||refreshAssessmentStatus(assessment)==='종료')return json(res,410,{error:'평가를 재개한 뒤 접속 기록을 초기화해 주세요.'});if(submission.accessResetAt&&!submission.sessionHash)return json(res,409,{error:'이미 재입장을 기다리는 상태입니다. 학생에게 같은 입장 정보로 다시 접속하도록 안내해 주세요.'});const now=new Date().toISOString();submission.sessionHash='';submission.accessResetAt=now;submission.updatedAt=now;submission.activity.push({type:'접속 초기화',at:now,detail:'교사가 학생 요청에 따라 접속 세션을 초기화했습니다. 서버 저장 답안은 유지됩니다.'});if(submission.activity.length>500)submission.activity.splice(0,submission.activity.length-500);liveStudentScreens.delete(submission.id);liveScreenLastPostAt.delete(submission.id);await saveStore();return json(res,200,{reset:true,preservedSavedWork:true,studentName:submission.name,studentNo:submission.studentNo});
       }
       const deleteAssessmentMatch=pathname.match(/^\/api\/teacher\/assessments\/([^/]+)$/);
       if(deleteAssessmentMatch&&req.method==='DELETE'){
