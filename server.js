@@ -297,6 +297,9 @@ const server = http.createServer(async (req, res) => {
       if(req.method==='GET'&&pathname==='/api/demo/test-info'){
         const assessment=findAssessment('public-python-assessment-demo');if(!assessment)return json(res,503,{error:'공개 테스트 평가가 아직 준비되지 않았습니다.'});const roster=rosterRecord(assessment.id),student=roster.students[0];return json(res,200,{assessment:{title:assessment.title,code:assessment.code,targetClass:assessment.targetClass,startsAt:assessment.startsAt,endsAt:assessment.endsAt,status:refreshAssessmentStatus(assessment)},student:{studentNo:student.studentNo,name:student.name,accessPin:studentAccessPin(assessment.id,roster.version,student.studentNo)},url:'/?test=1',publicDemo:true});
       }
+      if(req.method==='POST'&&pathname==='/api/demo/reset'){
+        const demoId='public-python-assessment-demo',assessment=findAssessment(demoId);if(!assessment)return json(res,404,{error:'공개 가상 평가가 없습니다.'});let removed=0;for(const [id,item] of Object.entries(store.submissions)){if(item.assessmentId!==demoId)continue;delete store.submissions[id];liveStudentScreens.delete(id);liveScreenLastPostAt.delete(id);removed++}for(const key of Object.keys(store.activity))if(key===demoId||key.startsWith(`${demoId}:`))delete store.activity[key];delete store.aiResults[`${demoId}:analysis`];delete store.aiResults[`${demoId}:grade`];await saveStore();return json(res,200,{reset:true,removedDemoAttempts:removed,realAssessmentsChanged:false});
+      }
       if (req.method === 'GET' && pathname === '/api/auth/session') return json(res, 200, { authenticated: isTeacher(req) });
       if (req.method === 'POST' && pathname === '/api/auth/login') {
         const body = await bodyJson(req);

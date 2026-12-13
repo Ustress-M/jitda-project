@@ -30,6 +30,7 @@ Docker Engine/Desktop가 설치된 컴퓨터에서는 `DEPLOYMENT.md`의 “로�
 - 전용 Python Runner: `RUNNER_IMAGE.md`
 - 운영 제한과 보안: `OPERATIONS.md`
 - 자동 테스트: `npm test`
+- 5분 시연 순서: `DEMO.md`
 
 실제 운영 전에는 학교의 학생 정보 처리 승인과 가상 데이터 기반 배포 시험을 완료해야 합니다.
 

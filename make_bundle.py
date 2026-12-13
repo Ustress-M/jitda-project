@@ -5,6 +5,7 @@ ROOT = Path(__file__).resolve().parent
 ARCHIVE = ROOT / "codecheck-project.zip"
 FILES = [
     "README.md",
+    "DEMO.md",
     "HANDOFF.md",
     "DEPLOYMENT.md",
     "OPERATIONS.md",
