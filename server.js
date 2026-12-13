@@ -21,6 +21,7 @@ const aiApiUrl = process.env.AI_API_URL || 'https://api.upstage.ai/v1/chat/compl
 const aiApiKey = process.env.AI_API_KEY || process.env.UPSTAGE_API_KEY || '';
 const aiModel = process.env.AI_MODEL || process.env.UPSTAGE_MODEL || 'solar-pro-4';
 const aiProviderName = process.env.AI_PROVIDER_NAME || (process.env.AI_API_URL ? '사용자 지정 OpenAI 호환' : 'Upstage');
+const frameAncestors=String(process.env.FRAME_ANCESTORS||"'self' https://jitda.io https://*.jitda.io https:").trim();
 const runtimeSupported=Number(process.versions.node.split('.')[0])>=22;
 const encryptionKeyConfigured=Boolean(encryptionKey)&&Boolean(encryptionSecret.trim());
 const coreConfigurationReady=runtimeSupported&&teacherCodeConfigured&&encryptionKeyConfigured;
@@ -277,7 +278,7 @@ async function staticFile(req, res, pathname) {
   if (!target.startsWith(root + path.sep) && target !== path.join(root, 'index.html')) return json(res, 403, { error: '허용되지 않은 주소입니다.' });
   try {
     const file = await readFile(target);
-    res.writeHead(200, { 'content-type': mime[path.extname(target)] || 'application/octet-stream', 'x-content-type-options': 'nosniff', 'cache-control': ['index.html','presentation.html'].includes(path.basename(target)) ? 'no-cache' : 'public, max-age=300', 'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'self' https://jitda.io https://*.jitda.io" });
+    res.writeHead(200, { 'content-type': mime[path.extname(target)] || 'application/octet-stream', 'x-content-type-options': 'nosniff', 'cache-control': ['index.html','presentation.html'].includes(path.basename(target)) ? 'no-cache' : 'public, max-age=300', 'content-security-policy': `default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors ${frameAncestors}` });
     res.end(file);
   } catch {
     if(decoded==='/__preview-bridge.js'){res.writeHead(200,{'content-type':'text/javascript; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});res.end('/* preview bridge is provided only by the hosted workspace */');return}
