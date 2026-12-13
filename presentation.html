@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101510">
+  <title>코드체크 | 발표</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg:#101510;--panel:#1a211b;--ink:#f2f4eb;--muted:#acb4a8;--line:#394239;--lime:#d7ff74;--mint:#83d8b1;--amber:#ffd082;--red:#ff9c8c;--mono:'DM Mono',monospace;--sans:'Manrope','Noto Sans KR',sans-serif;--slide-w:1440;--slide-h:810}
+    *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);overflow:hidden}button{font:inherit;color:inherit}a{color:inherit}.deck{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 0%,#283126 0%,#111611 52%,#080b08 100%)}.stage{position:relative;width:min(100vw,177.7778vh);height:min(100vh,56.25vw);overflow:hidden;background:var(--bg);container-type:inline-size}.slide{position:absolute;inset:0;padding:6.2cqw 7.2cqw 5.8cqw;display:flex;flex-direction:column;justify-content:center;overflow:hidden;visibility:hidden;opacity:0}.slide.is-active{visibility:visible}.slide::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 0 65%,#d7ff7408 65% 65.15%,transparent 65.15%),radial-gradient(ellipse at 84% 22%,#a5cb5830,transparent 24%);opacity:.8}.slide>*{position:relative}.slide-kicker{display:flex;align-items:center;gap:.7em;color:var(--lime);font:500 1.15cqw var(--mono);letter-spacing:.1em;text-transform:uppercase;margin-bottom:2.6cqw}.slide-kicker::before{content:"";width:2.6em;height:1px;background:var(--lime)}h1,h2,h3,p{margin:0}h1{font-size:7.1cqw;line-height:1.04;letter-spacing:-.075em;font-weight:800;max-width:12ch}h2{font-size:4.4cqw;line-height:1.08;letter-spacing:-.06em;font-weight:800;max-width:15ch}h3{font-size:1.85cqw;line-height:1.25;letter-spacing:-.04em}.lead{margin-top:1.8cqw;color:#d2d7cc;font-size:1.8cqw;line-height:1.55;max-width:35em}.accent{color:var(--lime)}.mint{color:var(--mint)}.muted{color:var(--muted)}.eyebrow{color:var(--muted);font:500 1cqw var(--mono);letter-spacing:.1em;text-transform:uppercase}.cover{justify-content:flex-end;padding-bottom:10cqw}.cover-mark{position:absolute;right:9cqw;top:11cqw;width:26cqw;height:26cqw;border:1px solid #d7ff743d;border-radius:50%;display:grid;place-items:center;transform:rotate(-18deg)}.cover-mark::before,.cover-mark::after{content:"";position:absolute;border:1px solid #d7ff743d;border-radius:50%;inset:12%}.cover-mark::after{inset:27%;border-color:#d7ff7470}.mark-center{width:6cqw;height:6cqw;background:var(--lime);border-radius:1.2cqw;display:grid;place-items:center;color:#172016;font:700 2.7cqw var(--mono);transform:rotate(18deg)}.cover-tag{margin-top:2.2cqw;font:500 1.1cqw var(--mono);color:var(--muted);letter-spacing:.14em}.cover-footer{position:absolute;left:7.2cqw;right:7.2cqw;bottom:3.8cqw;display:flex;justify-content:space-between;color:var(--muted);font:1cqw var(--mono)}.split{display:grid;grid-template-columns:1fr 1fr;gap:5cqw;align-items:center}.problem-stack{display:grid;gap:1cqw}.problem-card{padding:1.35cqw 1.5cqw;border:1px solid var(--line);background:#151b16;border-radius:.75cqw;display:grid;grid-template-columns:3cqw 1fr;gap:1.1cqw;align-items:center}.problem-no{color:var(--lime);font:1.1cqw var(--mono)}.problem-card strong{display:block;font-size:1.32cqw}.problem-card small{display:block;margin-top:.35cqw;color:var(--muted);font-size:1cqw;line-height:1.4}.stat-band{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;margin-top:3.3cqw;background:var(--line);border:1px solid var(--line)}.stat{background:var(--bg);padding:1.5cqw}.stat b{display:block;font:500 2.1cqw var(--mono);color:var(--lime)}.stat span{display:block;margin-top:.6cqw;font-size:1.02cqw;color:var(--muted)}.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:1.1cqw;margin-top:4cqw}.flow-card{min-height:16.5cqw;padding:1.55cqw;border:1px solid var(--line);border-radius:.8cqw;background:linear-gradient(160deg,#20291f,#141a15);position:relative}.flow-card:not(:last-child)::after{content:"→";position:absolute;right:-1.05cqw;top:1.5cqw;z-index:2;color:var(--lime);font:1.3cqw var(--mono)}.flow-num{color:var(--lime);font:1cqw var(--mono)}.flow-card h3{margin-top:3.2cqw}.flow-card p{margin-top:.8cqw;color:var(--muted);font-size:1.02cqw;line-height:1.5}.split-feature{display:grid;grid-template-columns:1fr .92fr;align-items:center;gap:5cqw}.feature-list{display:grid;gap:1cqw;margin-top:2.2cqw}.feature-line{display:flex;gap:1cqw;align-items:flex-start;color:#d9ded4;font-size:1.25cqw;line-height:1.55}.feature-line i{width:1.4em;height:1.4em;display:grid;place-items:center;flex:none;border-radius:50%;background:#d7ff741b;color:var(--lime);font-style:normal;font-size:.85em}.notebook-window{border:1px solid #49544a;border-radius:1cqw;background:#111712;box-shadow:0 2cqw 5cqw #0006;overflow:hidden;transform:rotate(1deg)}.window-head{display:flex;align-items:center;justify-content:space-between;padding:.8cqw 1.1cqw;border-bottom:1px solid #343d34;color:#c9d0c4;font-size:.95cqw}.window-dots{display:flex;gap:.3cqw}.window-dots i{width:.48cqw;height:.48cqw;border-radius:50%;background:#667163}.window-body{padding:1cqw}.cell{border:1px solid #394439;border-radius:.55cqw;margin-bottom:.75cqw;overflow:hidden}.cell-label{padding:.45cqw .7cqw;color:#a8b2a2;background:#20281f;font: .76cqw var(--mono)}.cell pre{margin:0;padding:.8cqw;color:#e0e9d8;font: .9cqw/1.55 var(--mono);white-space:pre-wrap}.cell output{display:block;padding:.55cqw .8cqw;border-top:1px solid #303a30;color:var(--mint);font:.85cqw var(--mono)}.viewer-wrap{border:1px solid var(--line);border-radius:1cqw;padding:1.2cqw;background:#141a15}.viewer-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:1cqw;font-size:1cqw;color:var(--muted)}.live-indicator{display:flex;gap:.5em;align-items:center;color:var(--mint);font: .8cqw var(--mono)}.live-indicator::before{content:"";width:.55em;height:.55em;background:var(--mint);border-radius:50%;box-shadow:0 0 .8em var(--mint)}.tile-grid{display:grid;grid-template-columns:1fr 1fr;gap:.7cqw}.student-tile{border:1px solid #384138;border-radius:.55cqw;overflow:hidden;background:#101510}.student-tile header{padding:.5cqw .7cqw;border-bottom:1px solid #303830;display:flex;justify-content:space-between;font-size:.78cqw}.student-tile pre{height:5cqw;overflow:hidden;margin:0;padding:.6cqw;color:#d8e2d1;font:.66cqw/1.5 var(--mono)}.student-tile span{color:var(--mint)}.viewer-caption{margin-top:.9cqw;color:var(--muted);font-size:.82cqw}.grid-two{display:grid;grid-template-columns:1fr 1fr;gap:1.2cqw;margin-top:2.5cqw}.ethics-card{padding:1.5cqw;border:1px solid var(--line);border-radius:.75cqw;background:#151b16;min-height:12cqw}.ethics-card h3{display:flex;align-items:center;gap:.6em}.ethics-card p{margin-top:.85cqw;color:var(--muted);font-size:1.08cqw;line-height:1.55}.pill{display:inline-flex;align-items:center;padding:.45em .7em;border:1px solid #59614e;border-radius:99px;color:var(--lime);font: .8cqw var(--mono)}.architecture{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:1cqw;align-items:center;margin-top:3cqw}.arch-box{padding:1.5cqw;border:1px solid var(--line);border-radius:.8cqw;background:#171e18;min-height:11cqw}.arch-box strong{display:block;font-size:1.3cqw}.arch-box small{display:block;margin-top:.8cqw;color:var(--muted);font-size:.95cqw;line-height:1.5}.arch-arrow{color:var(--lime);font:1.6cqw var(--mono)}.arch-note{margin-top:1.6cqw;color:var(--muted);font-size:.95cqw}.roadmap{display:grid;grid-template-columns:repeat(3,1fr);gap:1cqw;margin-top:3cqw}.roadmap-item{padding:1.4cqw;border-top:2px solid var(--lime);background:#171e18}.roadmap-item span{font:.85cqw var(--mono);color:var(--lime)}.roadmap-item h3{margin-top:1.1cqw;font-size:1.35cqw}.roadmap-item p{margin-top:.6cqw;color:var(--muted);font-size:.95cqw;line-height:1.5}.closing{background:radial-gradient(ellipse at 70% 50%,#596e3840,transparent 40%)}.closing h2{font-size:6cqw;max-width:12ch}.closing .lead{max-width:25em}.closing-label{margin-top:3cqw;color:var(--lime);font:1.1cqw var(--mono);letter-spacing:.1em}.footer-line{position:absolute;bottom:3cqw;left:7.2cqw;right:7.2cqw;display:flex;justify-content:space-between;color:#899387;font:.83cqw var(--mono)}.controls{position:fixed;z-index:100;bottom:20px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid #465044;border-radius:999px;background:#111711eF;backdrop-filter:blur(12px);box-shadow:0 8px 35px #0007}.controls button{width:40px;height:40px;border:0;border-radius:50%;background:#202820;cursor:pointer;display:grid;place-items:center;color:var(--ink);font-size:17px}.controls button:hover{background:#34412f;color:var(--lime)}.controls button:focus-visible{outline:3px solid var(--lime);outline-offset:2px}.counter{min-width:64px;text-align:center;color:#d7ded2;font:.82rem var(--mono)}.progress{position:fixed;z-index:99;bottom:0;left:0;height:3px;width:0;background:var(--lime);box-shadow:0 0 12px #d7ff7466}.help{position:fixed;right:24px;bottom:24px;color:#929b8d;font:.75rem var(--mono)}.speaker-note{position:fixed;z-index:90;left:24px;bottom:24px;max-width:360px;padding:12px 14px;border:1px solid #394339;border-radius:10px;background:#101510ed;color:#cdd5c7;font-size:.8rem;line-height:1.5;display:none}.speaker-note.open{display:block}.overview{position:fixed;z-index:80;inset:0;background:#080b08ed;display:none;padding:5vh 6vw;overflow:auto}.overview.open{display:block}.overview h2{font-size:24px;margin-bottom:20px}.overview-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.overview button{min-height:120px;text-align:left;padding:15px;border:1px solid var(--line);border-radius:10px;background:#171e18;cursor:pointer}.overview button:hover,.overview button:focus-visible{border-color:var(--lime);outline:2px solid var(--lime)}.overview button b{display:block;color:var(--lime);font:.8rem var(--mono);margin-bottom:10px}.overview button span{font-size:15px;line-height:1.35}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}@media(max-aspect-ratio:4/3){.help{display:none}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+    @media print{@page{size:13.333in 7.5in;margin:0}html,body{width:auto;height:auto;overflow:visible;background:#101510!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.deck{position:static;display:block;background:none}.stage{width:13.333in;height:auto;overflow:visible;container-type:normal}.slide{position:relative!important;visibility:visible!important;opacity:1!important;width:13.333in;height:7.5in;page-break-after:always;break-after:page;padding:.83in .96in .77in}.slide::before{display:none}.slide>*{font-size:inherit}.slide-kicker{font-size:11pt}h1{font-size:68pt}h2{font-size:43pt}h3{font-size:18pt}.lead{font-size:18pt}.problem-card strong,.feature-line{font-size:13pt}.problem-card small,.flow-card p,.stat span,.ethics-card p,.arch-box small,.roadmap-item p{font-size:10pt}.problem-no,.flow-num,.eyebrow,.cover-footer,.footer-line{font-size:10pt}.stat b{font-size:21pt}.flow-card h3,.roadmap-item h3{font-size:14pt}.controls,.progress,.help,.speaker-note,.overview{display:none!important}}
+  </style>
+</head>
+<body>
+  <main class="deck" aria-label="코드체크 발표 슬라이드">
+    <div class="stage" id="stage">
+      <section class="slide cover is-active" data-title="수행평가의 반복 업무를 줄이다" data-note="발표를 시작하며 해결하려는 문제를 한 문장으로 말합니다. 코딩 평가 자체가 아니라, 평가 전후의 반복 업무를 줄이는 것이 목표입니다.">
+        <div class="cover-mark" aria-hidden="true"><div class="mark-center">{ }</div></div>
+        <div class="slide-kicker">TEACHER WORKFLOW · 2026</div>
+        <h1>수행평가의<br><span class="accent">반복 업무</span>를<br>줄이다</h1>
+        <p class="lead">코드체크 · 교사를 위한 Python 수행평가 관리 도구</p>
+        <div class="cover-tag">ASSESSMENT / NOTEBOOK / REVIEW</div>
+        <div class="cover-footer"><span>CODECHECK</span><span>발표 자료 · 가상 데이터 기준</span></div>
+      </section>
+
+      <section class="slide" data-title="평가를 만들고, 실행하고, 확인하는 데 흩어진 일" data-note="교사는 문제 준비, 응시자 안내, 실행 환경, 답안 회수, 채점 검토를 오가야 합니다. 특히 학교 수업에서는 모든 학생의 실행 환경을 맞추는 일이 큰 부담입니다.">
+        <div class="slide-kicker">01 · THE CHALLENGE</div>
+        <div class="split">
+          <div><h2>평가 하나에<br>작은 업무가 <span class="accent">너무 많습니다.</span></h2><p class="lead">문제 준비부터 제출물 확인까지, 교사는 여러 도구와 파일을 오갑니다.</p></div>
+          <div class="problem-stack">
+            <div class="problem-card"><span class="problem-no">01</span><div><strong>문제와 기준 정리</strong><small>문제지, 배점, 평가 요소를 따로 관리</small></div></div>
+            <div class="problem-card"><span class="problem-no">02</span><div><strong>학생별 접속 지원</strong><small>명단·참여 정보·제출 상태를 반복 확인</small></div></div>
+            <div class="problem-card"><span class="problem-no">03</span><div><strong>코드 실행 환경</strong><small>설치 차이와 실행 오류를 현장에서 대응</small></div></div>
+            <div class="problem-card"><span class="problem-no">04</span><div><strong>답안 검토와 기록</strong><small>제출·수정·피드백이 여러 곳에 흩어짐</small></div></div>
+          </div>
+        </div>
+        <div class="footer-line"><span>교사의 반복 업무를 하나의 흐름으로</span><span>02 / 10</span></div>
+      </section>
+
+      <section class="slide" data-title="한 흐름으로 연결하는 교사 평가실" data-note="평가를 만들고 학생은 자기 노트북에서 작성합니다. 교사는 진행 상황을 보고 제출 뒤 답안을 검토합니다. AI는 보조 제안이고 확정은 교사가 합니다.">
+        <div class="slide-kicker">02 · THE APPROACH</div>
+        <h2>한 흐름으로 연결하는<br><span class="accent">교사 평가실</span></h2>
+        <p class="lead">교사 준비 → 학생 작성 → 격리 실행 → 교사 검토</p>
+        <div class="flow">
+          <article class="flow-card"><span class="flow-num">STEP 01</span><h3>평가 준비</h3><p>평가 정보와 학생 명단을 설정하고, 출력 문제지와 기준을 준비합니다.</p></article>
+          <article class="flow-card"><span class="flow-num">STEP 02</span><h3>학생 참여</h3><p>공유 주소에서 개인 정보를 확인하고 브라우저 노트북으로 작성합니다.</p></article>
+          <article class="flow-card"><span class="flow-num">STEP 03</span><h3>실행·저장</h3><p>설정된 Docker Runner에서 실행하고 답안은 서버에 암호화 저장합니다.</p></article>
+          <article class="flow-card"><span class="flow-num">STEP 04</span><h3>교사 검토</h3><p>진행 상황·제출·AI 제안을 살펴보고 최종 판단과 기록을 남깁니다.</p></article>
+        </div>
+        <div class="footer-line"><span>오프라인 문제지 + 온라인 코드 작업</span><span>03 / 10</span></div>
+      </section>
+
+      <section class="slide" data-title="학생에게는 익숙한 셀 기반 작업 공간" data-note="학생 화면은 Jupyter 스타일이지만 장시간 커널을 유지하는 JupyterHub는 아닙니다. 요청마다 앞선 셀부터 다시 실행해서 상태를 구성합니다. Runner가 미연결이면 코드를 실행하지 않습니다.">
+        <div class="slide-kicker">03 · STUDENT NOTEBOOK</div>
+        <div class="split-feature">
+          <div><h2>학생에게는<br>익숙한 <span class="accent">셀 기반</span><br>작업 공간</h2><div class="feature-list"><div class="feature-line"><i>✓</i><span>코드를 셀 단위로 작성하고 위에서부터 실행</span></div><div class="feature-line"><i>✓</i><span>입력값·출력·자동 저장 상태를 한 화면에서 확인</span></div><div class="feature-line"><i>✓</i><span>제출 뒤에는 잠금, 교사가 검토 후 최종 판단</span></div></div><div class="stat-band"><div class="stat"><b>20</b><span>최대 셀 수</span></div><div class="stat"><b>30k</b><span>코드 글자 제한</span></div><div class="stat"><b>5s</b><span>실행 제한</span></div></div></div>
+          <div class="notebook-window"><div class="window-head"><span>Python Notebook · 가상 학생</span><span class="window-dots"><i></i><i></i><i></i></span></div><div class="window-body"><div class="cell"><div class="cell-label">In [1] · Python</div><pre>n = int(input())</pre><output>입력값을 기다리는 중…</output></div><div class="cell"><div class="cell-label">In [2] · Python</div><pre>total = sum(range(1, n + 1))
+        </div>
+        <div class="footer-line"><span>브라우저 작업 공간 · 서버 격리 실행 연동</span><span>04 / 10</span></div>
+      </section>
+
+      <section class="slide" data-title="교사는 전체를 보고 한 학생을 자세히 확인" data-note="실시간 뷰어는 기기 전체 화면 공유가 아닙니다. 이 평가 노트북의 코드, 입력, 출력만 보여주며 카메라나 다른 앱은 캡처하지 않습니다.">
+        <div class="slide-kicker">04 · LIVE VIEWER</div>
+        <div class="split-feature">
+          <div><h2>전체를 보고,<br>필요하면 <span class="accent">한 명을</span><br>자세히</h2><p class="lead">타일형 미리보기에서 학생 한 명을 선택해 노트북 내용을 크게 확인합니다.</p><div class="feature-list"><div class="feature-line"><i>↻</i><span>약 0.5초 주기로 학생별 변경을 확인</span></div><div class="feature-line"><i>i</i><span>코드·입력·출력만 표시, 기기 전체 화면은 공유하지 않음</span></div><div class="feature-line"><i>⌁</i><span>실시간 화면은 메모리에 임시 보관 후 만료</span></div></div></div>
+          <div class="viewer-wrap"><div class="viewer-top"><span>진행 모니터링 · 전체 학생</span><span class="live-indicator">LIVE · 0.5s</span></div><div class="tile-grid"><article class="student-tile"><header><b>가상학생 A</b><span>작성 중</span></header><pre>n = int(input())
+        </div>
+        <div class="footer-line"><span>활동 정보는 참고 자료이며 자동 감점 근거가 아님</span><span>05 / 10</span></div>
+      </section>
+
+      <section class="slide" data-title="AI는 제안, 판단은 교사가" data-note="AI를 넣더라도 성적을 자동 확정하지 않습니다. 기준 확정, 답안 검토, 수정 사유, 최종 승인 등 교사의 역할을 남겨둡니다. AI 제공자 설정이 빠졌으면 시연하지 않습니다.">
+        <div class="slide-kicker">05 · HUMAN-IN-THE-LOOP</div>
+        <h2>AI는 <span class="accent">제안</span>,<br>판단은 <span class="mint">교사</span>가</h2>
+        <div class="grid-two">
+          <article class="ethics-card"><span class="pill">BEFORE AI</span><h3 style="margin-top:1cqw">교사가 기준 확정</h3><p>평가 요소와 배점을 먼저 검토하고 승인합니다. 문제 내용이 바뀌면 채점 기준을 다시 확인합니다.</p></article>
+          <article class="ethics-card"><span class="pill">AI ASSIST</span><h3 style="margin-top:1cqw">분석·채점 제안</h3><p>AI는 답안과 승인 기준을 바탕으로 근거가 포함된 검토 제안을 만듭니다. 일부 결과가 비어도 자동 0점 처리하지 않습니다.</p></article>
+          <article class="ethics-card"><span class="pill">TEACHER REVIEW</span><h3 style="margin-top:1cqw">교사 검토·수정</h3><p>근거를 확인하고 점수를 조정할 수 있습니다. 변경에는 사유를 남겨 검토 흐름을 보존합니다.</p></article>
+          <article class="ethics-card"><span class="pill">FINAL DECISION</span><h3 style="margin-top:1cqw">최종 책임은 교사에게</h3><p>AI 제안은 자동 성적이 아닙니다. 최종 판단과 학생 안내는 교사가 담당합니다.</p></article>
+        </div>
+        <div class="footer-line"><span>자동 판정이 아니라 검토를 돕는 보조 도구</span><span>06 / 10</span></div>
+      </section>
+
+      <section class="slide" data-title="처음부터 고려한 개인정보와 운영 경계" data-note="실제 학생 데이터 사용 전 학교의 개인정보·보안 승인이 필요합니다. PIN은 공식 본인 인증이 아니고, 학교 정책을 대체하지 않습니다.">
+        <div class="slide-kicker">06 · SAFETY BY DESIGN</div>
+        <h2>기능만큼 중요한<br><span class="accent">운영 경계</span></h2>
+        <div class="grid-two">
+          <article class="ethics-card"><h3><span class="mint">01</span> 학생 정보 보호</h3><p>서버 저장소는 암호화하며 AI 전송은 별도 확인을 요구합니다. 데이터 키 분실 시 복구할 수 없으므로 안전한 백업이 필요합니다.</p></article>
+          <article class="ethics-card"><h3><span class="mint">02</span> 문제지 분리</h3><p>문제지는 교사가 출력물로 배부합니다. 학생용 API에는 문제 내용과 채점 기준을 보내지 않습니다.</p></article>
+          <article class="ethics-card"><h3><span class="mint">03</span> 최소 권한</h3><p>학생 PIN은 명단 대조를 돕는 정보이지 학교 계정 SSO를 대신하지 않습니다. 학교 감독 절차를 함께 사용합니다.</p></article>
+          <article class="ethics-card"><h3><span class="amber">04</span> 실제 운영 전 승인</h3><p>학생 정보, 외부 AI 제공자, 클라우드 위치, 보관 기간과 삭제 절차를 학교 담당자와 먼저 확인합니다.</p></article>
+        </div>
+        <div class="footer-line"><span>가상 체험 데이터만 발표 시연에 사용</span><span>07 / 10</span></div>
+      </section>
+
+      <section class="slide" data-title="현재 기술 구성과 솔직한 검증 범위" data-note="여기서 검증 범위를 솔직히 설명합니다. 앱 통합 테스트에는 fake Docker를 사용했습니다. 이 컨테이너에는 Docker daemon이 없으므로 실제 Docker 이미지를 빌드하고 실행했다고 말하지 않습니다.">
+        <div class="slide-kicker">07 · ARCHITECTURE & STATUS</div>
+        <h2>현재 구성과<br><span class="accent">검증 범위</span></h2>
+        <div class="architecture"><article class="arch-box"><strong>교사 웹앱</strong><small>Node.js · 로그인 · 평가·명단·검토 API<br>암호화 JSON 저장소</small></article><span class="arch-arrow">→</span><article class="arch-box"><strong>학생 브라우저</strong><small>코드 셀 UI · 저장·제출<br>실시간 노트북 미리보기</small></article><span class="arch-arrow">→</span><article class="arch-box"><strong>Docker Runner</strong><small>요청별 격리 컨테이너<br>시간·메모리·네트워크 제한 설계</small></article></div>
+        <div class="stat-band"><div class="stat"><b>통과</b><span>앱·API 통합 자동 테스트</span></div><div class="stat"><b>가상</b><span>Runner 프로토콜 테스트는 fake Docker</span></div><div class="stat"><b>미검증</b><span>현재 환경의 실제 Docker 격리 실행</span></div></div>
+        <p class="arch-note">실제 Docker daemon이 없는 개발 환경에서는 컨테이너 격리·이미지 빌드를 완료했다고 주장하지 않습니다. Docker가 설치된 전용 VPS에서 배포 후 별도 검증이 남아 있습니다.</p>
+        <div class="footer-line"><span>상태를 투명하게 공유하고 다음 검증으로 연결</span><span>08 / 10</span></div>
+      </section>
+
+      <section class="slide" data-title="시연에서 보여줄 핵심 흐름" data-note="시연은 공개 가상 체험 평가로 진행합니다. 화면 우측이나 주소창에 실제 정보가 노출되지 않도록 브라우저를 미리 준비하고, 실행은 Docker Runner 연결이 확인됐을 때만 합니다.">
+        <div class="slide-kicker">08 · LIVE DEMO</div>
+        <h2>시연은 <span class="accent">가상 학생</span>으로</h2>
+        <p class="lead">공개 체험 페이지에서 학생의 작성부터 교사의 확인까지 짧게 보여줍니다.</p>
+        <div class="roadmap"><article class="roadmap-item"><span>01 · ENTER</span><h3>가상 계정으로 입장</h3><p>공개 테스트 링크를 열고 준비된 가상 자격 정보를 확인합니다.</p></article><article class="roadmap-item"><span>02 · WRITE</span><h3>노트북 작성·저장</h3><p>Python 셀과 입력값을 작성하고 자동 저장 상태를 확인합니다.</p></article><article class="roadmap-item"><span>03 · REVIEW</span><h3>교사 화면으로 확인</h3><p>진행 타일, 제출 답안, 검토 흐름을 살펴봅니다.</p></article></div>
+        <p class="arch-note">체험 주소: <span class="accent">/?test=1</span> · 다음 시연 전 ‘체험 평가 초기화 후 다시 시작’을 눌러 가상 데이터만 초기화</p>
+        <div class="footer-line"><span>실명·실제 학번·실제 제출물은 사용하지 않음</span><span>09 / 10</span></div>
+      </section>
+
+      <section class="slide closing" data-title="교사의 판단은 지키고, 반복은 줄이고" data-note="마무리 메시지: 교사의 전문적 판단을 대체하는 게 아니라 반복 업무를 줄이는 도구입니다. 질문과 피드백을 받습니다.">
+        <div class="slide-kicker">CODECHECK · NEXT</div>
+        <h2>교사의 판단은 지키고,<br><span class="accent">반복은 줄이고.</span></h2>
+        <p class="lead">안전한 실환경 검증, 학교 운영 승인, 교사 피드백을 바탕으로 다음 단계로 나아갑니다.</p>
+        <div class="closing-label">질문과 의견을 기다립니다.</div>
+        <div class="footer-line"><span>CODECHECK · TEACHER WORKFLOW</span><span>10 / 10</span></div>
+      </section>
+    </div>
+    <nav class="controls" aria-label="발표 슬라이드 조작"><button type="button" id="prev" aria-label="이전 슬라이드">←</button><span class="counter" id="counter" aria-live="polite">01 / 10</span><button type="button" id="next" aria-label="다음 슬라이드">→</button><button type="button" id="overviewToggle" aria-label="슬라이드 전체 보기">▦</button><button type="button" id="notesToggle" aria-label="발표자 노트 보기">i</button><button type="button" id="fullscreenToggle" aria-label="전체 화면">⛶</button></nav>
+    <div class="progress" id="progress"></div><div class="help">← → 이동 · F 전체 화면 · O 목차 · N 노트 · P PDF</div><aside class="speaker-note" id="speakerNote" aria-live="polite"></aside>
+    <section class="overview" id="overview" aria-label="슬라이드 전체 보기"><h2>슬라이드 목차 <span class="muted" style="font-size:14px">· 번호를 눌러 이동</span></h2><div class="overview-grid" id="overviewGrid"></div></section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+  <script>
+    (()=>{
+      const slides=[...document.querySelectorAll('.slide')],stage=document.getElementById('stage'),counter=document.getElementById('counter'),progress=document.getElementById('progress'),note=document.getElementById('speakerNote'),overview=document.getElementById('overview'),overviewGrid=document.getElementById('overviewGrid');let index=0,locked=false;
+      const gsapReady=typeof window.gsap!=='undefined';
+      function enterSlide(slide){const elements=slide.querySelectorAll('.slide-kicker,h1,h2,.lead,.problem-card,.flow-card,.feature-line,.notebook-window,.viewer-wrap,.ethics-card,.architecture,.stat-band,.roadmap,.cover-mark,.cover-tag,.closing-label,.arch-note');if(!gsapReady){slide.style.opacity='1';gsapReady||elements.forEach(el=>{el.style.opacity='1';el.style.transform='none'});return}gsap.fromTo(slide,{opacity:0},{opacity:1,duration:.45,ease:'power2.out'});gsap.fromTo(elements,{y:24,opacity:0},{y:0,opacity:1,duration:.65,stagger:.07,ease:'power3.out',delay:.08,clearProps:'transform'})}
+      function show(next,instant=false){if(locked)return;next=Math.max(0,Math.min(slides.length-1,next));if(next===index&&slides[index].classList.contains('is-active'))return;locked=true;const previous=slides[index],target=slides[next];index=next;slides.forEach((slide,i)=>{slide.classList.toggle('is-active',i===index);slide.setAttribute('aria-hidden',i===index?'false':'true')});counter.textContent=`${String(index+1).padStart(2,'0')} / ${String(slides.length).padStart(2,'0')}`;progress.style.width=`${(index+1)/slides.length*100}%`;note.textContent=target.dataset.note||'';if(instant||!gsapReady){previous.style.opacity='0';target.style.opacity='1';enterSlide(target);locked=false;return}gsap.to(previous,{opacity:0,duration:.22,ease:'power1.in',onComplete:()=>{enterSlide(target);locked=false}})}
+      slides.forEach((slide,i)=>{slide.setAttribute('aria-hidden',i===0?'false':'true');if(i>0)slide.querySelectorAll('.slide-kicker,h1,h2,.lead,.problem-card,.flow-card,.feature-line,.notebook-window,.viewer-wrap,.ethics-card,.architecture,.stat-band,.roadmap,.cover-mark,.cover-tag,.closing-label,.arch-note').forEach(el=>{el.style.opacity='0'})});
+      slides.forEach((slide,i)=>{const button=document.createElement('button');button.type='button';button.innerHTML=`<b>${String(i+1).padStart(2,'0')}</b><span>${slide.dataset.title}</span>`;button.addEventListener('click',()=>{overview.classList.remove('open');show(i,true)});overviewGrid.appendChild(button)});
+      document.getElementById('prev').addEventListener('click',()=>show(index-1));document.getElementById('next').addEventListener('click',()=>show(index+1));document.getElementById('overviewToggle').addEventListener('click',()=>overview.classList.toggle('open'));document.getElementById('notesToggle').addEventListener('click',()=>note.classList.toggle('open'));document.getElementById('fullscreenToggle').addEventListener('click',()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()});
+      document.addEventListener('keydown',event=>{if(event.altKey||event.ctrlKey||event.metaKey)return;if(overview.classList.contains('open')){if(event.key==='Escape')overview.classList.remove('open');return}if(['ArrowRight','PageDown',' '].includes(event.key)){event.preventDefault();show(index+1)}else if(['ArrowLeft','PageUp'].includes(event.key)){event.preventDefault();show(index-1)}else if(event.key==='Home')show(0);else if(event.key==='End')show(slides.length-1);else if(event.key.toLowerCase()==='f'){if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()}else if(event.key.toLowerCase()==='o')overview.classList.toggle('open');else if(event.key.toLowerCase()==='n')note.classList.toggle('open');else if(event.key.toLowerCase()==='p')window.print()});
+      let touchX=0;stage.addEventListener('touchstart',event=>{touchX=event.changedTouches[0].clientX},{passive:true});stage.addEventListener('touchend',event=>{const dx=event.changedTouches[0].clientX-touchX;if(Math.abs(dx)>70)show(index+(dx<0?1:-1))},{passive:true});
+      if(gsapReady){gsap.fromTo(slides[0].querySelectorAll('.slide-kicker,h1,.lead,.cover-tag,.cover-mark'),{y:30,opacity:0},{y:0,opacity:1,duration:.8,stagger:.12,ease:'power3.out',delay:.12});gsap.to('.cover-mark',{rotate:342,duration:34,repeat:-1,ease:'none'})}else enterSlide(slides[0]);
+      window.addEventListener('resize',()=>{if(document.fullscreenElement)stage.style.width='min(100vw, 177.7778vh)'});
+    })();
+  </script>
+</body>
+</html>

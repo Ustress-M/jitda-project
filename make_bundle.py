@@ -6,6 +6,7 @@ ARCHIVE = ROOT / "codecheck-project.zip"
 FILES = [
     "README.md",
     "DEMO.md",
+    "presentation.html",
     "HANDOFF.md",
     "DEPLOYMENT.md",
     "OPERATIONS.md",
