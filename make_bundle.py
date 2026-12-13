@@ -12,9 +12,10 @@ FILES = [
     "DESIGN.md",
     "package.json",
     "server.js",
+    "start-local.js",
     "runner.js",
     "runner-entry.py",
-    "start-local.js",
+    "runner-entry.integration-test.py",
     "index.html",
     "Dockerfile",
     "Dockerfile.runner-service",
@@ -37,6 +38,7 @@ FILES = [
     "runner.integration-test.mjs",
     "server.integration-test.mjs",
     "local-start.integration-test.mjs",
+    "runner-entry.integration-test.py",
 ]
 
 EXCLUDED = {

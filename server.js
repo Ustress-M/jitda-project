@@ -120,6 +120,15 @@ function isTeacher(req) {
 }
 
 function cleanText(value, max = 5000) { return typeof value === 'string' ? value.trim().slice(0, max) : ''; }
+function clipText(value,max=5000){return typeof value==='string'?value.slice(0,max):''}
+function normalizeNotebook(raw, fallbackCode=''){
+  const source=Array.isArray(raw)?raw:[{id:'cell-1',code:typeof fallbackCode==='string'?fallbackCode:''}];
+  if(source.length>20)throw Object.assign(new Error('노트북은 셀 20개까지 사용할 수 있습니다.'),{status:400});
+  const used=new Set(),cells=source.map((cell,index)=>{let id=cleanText(cell?.id,64)||`cell-${index+1}`;if(used.has(id))id=`cell-${index+1}-${randomBytes(3).toString('hex')}`;used.add(id);return{id,code:typeof cell?.code==='string'?cell.code.slice(0,10000):''}});
+  if(cells.reduce((sum,cell)=>sum+cell.code.length,0)>30000)throw Object.assign(new Error('전체 노트북 코드가 30,000자를 넘습니다.'),{status:413});
+  return cells;
+}
+function flattenNotebook(cells){return cells.map((cell,index)=>`# %% [셀 ${index+1}]\n${cell.code}`).join('\n\n').slice(0,30000)}
 function findAssessment(selector) { return store.assessments.find(item => item.id === selector || item.code === selector); }
 function rosterRecord(assessmentId) { const record=store.rosters[assessmentId]; return Array.isArray(record)?{version:'legacy',students:record}:record||{version:'',students:[]}; }
 function studentAccessPin(assessmentId,version,studentNo) { const digest=createHmac('sha256',encryptionKey).update(`${assessmentId}:${version}:${studentNo}`).digest(); return String(digest.readUInt32BE(0)%1_000_000).padStart(6,'0'); }
@@ -164,14 +173,14 @@ async function callModel(messages, maxTokens = 3000) {
   catch { throw Object.assign(new Error('AI가 JSON 결과를 만들지 못했습니다. 다시 시도해 주세요.'), { status: 502 }); }
 }
 
-async function executeInSandbox(code,input){
+async function executeInSandbox(code,input,cells=null){
   if(!runnerUrl||!process.env.RUNNER_SHARED_KEY)throw Object.assign(new Error('별도 Python 격리 Runner 주소와 연결 키가 설정되지 않았습니다. 교사에게 실행 결과 대신 코드 검토를 요청해 주세요.'),{status:503});
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);let response;
-  try{response=await fetch(runnerUrl,{method:'POST',signal:controller.signal,headers:{authorization:`Bearer ${process.env.RUNNER_SHARED_KEY}`,'content-type':'application/json'},body:JSON.stringify({code,input})})}
+  try{response=await fetch(runnerUrl,{method:'POST',signal:controller.signal,headers:{authorization:`Bearer ${process.env.RUNNER_SHARED_KEY}`,'content-type':'application/json'},body:JSON.stringify(cells?{cells,input}:{code,input})})}
   catch(error){throw Object.assign(new Error(error.name==='AbortError'?'격리 실행 서비스 응답이 늦어 실행을 중단했습니다.':'격리 실행 서비스에 연결하지 못했습니다.'),{status:503})}
   finally{clearTimeout(timeout)}
   const result=await response.json().catch(()=>({}));if(!response.ok)throw Object.assign(new Error(response.status===404?'Python 실행 이미지가 준비되지 않았습니다.':result.error||'격리 실행에 실패했습니다.'),{status:response.status>=500?503:400});
-  return {status:result.status==='ok'?'완료':result.status==='timeout'?'시간 초과':'오류',output:cleanText(result.output,32000),error:cleanText(result.error,32000),exitCode:Number.isInteger(result.exitCode)?result.exitCode:null};
+  return {status:result.status==='ok'?'완료':result.status==='timeout'?'시간 초과':'오류',output:clipText(result.output,32000),cells:Array.isArray(result.cells)?result.cells.slice(0,20).map(cell=>({id:cleanText(cell.id,64),stdout:clipText(cell.stdout,1200),stderr:clipText(cell.stderr,500),error:clipText(cell.error,500),status:cleanText(cell.status,20)})):[],error:clipText(result.error,32000),exitCode:Number.isInteger(result.exitCode)?result.exitCode:null};
 }
 
 function rubricForAssessment(id) { return store.rubrics[id] || null; }
@@ -192,7 +201,7 @@ async function runApprovedChecks(submissions,rubric){
   if(!tests.length)return Object.fromEntries(submissions.map(item=>[item.id,{available:false,reason:'교사가 확정한 테스트 케이스가 없습니다.',tests:[]} ]));
   if(!process.env.RUNNER_SHARED_KEY)return Object.fromEntries(submissions.map(item=>[item.id,{available:false,reason:'Docker Runner가 설정되지 않았습니다.',tests:[]} ]));
   const tasks=[];for(const submission of submissions)for(const test of tests)tasks.push({submission,test});
-  const output={};let cursor=0;const worker=async()=>{while(cursor<tasks.length){const task=tasks[cursor++],{submission,test}=task;output[submission.id]=output[submission.id]||{available:true,reason:'',tests:[]};let result;try{result=await executeInSandbox(submission.code,String(test.input??''))}catch(error){result={status:'unavailable',output:'',error:cleanText(error.message,300)}}const expected=String(test.expected??'').trim(),actual=String(result.output||'').trim(),passed=result.status==='완료'?actual===expected:null;output[submission.id].tests.push({name:cleanText(test.name,100),status:result.status,expected:expected.slice(0,1000),actual:actual.slice(0,1000),error:cleanText(result.error,300),passed});if(result.status==='unavailable'||result.status==='시간 초과'||result.status==='오류'){output[submission.id].available=false;output[submission.id].reason=result.error||result.status}}};await Promise.all(Array.from({length:Math.min(8,tasks.length)},worker));return output;
+  const output={};let cursor=0;const worker=async()=>{while(cursor<tasks.length){const task=tasks[cursor++],{submission,test}=task;output[submission.id]=output[submission.id]||{available:true,reason:'',tests:[]};let result;try{result=await executeInSandbox(submission.code,String(test.input??''))}catch(error){result={status:'unavailable',output:'',cells:[],error:cleanText(error.message,300)}}const expected=String(test.expected??'').trim(),actual=String(result.cells?.length?result.cells.map(cell=>cell.stdout||'').join(''):result.output||'').trim(),passed=result.status==='완료'?actual===expected:null;output[submission.id].tests.push({name:cleanText(test.name,100),status:result.status,expected:expected.slice(0,1000),actual:actual.slice(0,1000),error:cleanText(result.error,300),passed});if(result.status==='unavailable'||result.status==='시간 초과'||result.status==='오류'){output[submission.id].available=false;output[submission.id].reason=result.error||result.status}}};await Promise.all(Array.from({length:Math.min(8,tasks.length)},worker));return output;
 }
 
 async function requestGradeBatch(assessment, rubric, submissions, executionChecks) {
@@ -276,10 +285,10 @@ const server = http.createServer(async (req, res) => {
         const token = randomBytes(32).toString('base64url'), submissionId = randomBytes(16).toString('hex');
         const assessmentSubmissions = Object.values(store.submissions).filter(item => item.assessmentId === assessment.id);
         if (!assessment.publicTest&&assessmentSubmissions.some(item => item.studentNo === studentNo)) return json(res, 409, { error: '이미 이 평가에 참여한 학번입니다. 교사에게 확인해 주세요.' });
-        const joinedAt=new Date().toISOString();store.submissions[submissionId] = { id: submissionId, sessionHash: createHash('sha256').update(token).digest('hex'), assessmentId: assessment.id, studentNo, name, noticeConfirmedAt: joinedAt, noticeVersion: '2026-12-ai-processing-v1', code: '', revisions: [], status: '작성 중', joinedAt, updatedAt: joinedAt, savedAt: null, submittedAt: null, activity: [{type:'접속',at:joinedAt,detail:'평가에 참여했습니다.'}] };
+        const joinedAt=new Date().toISOString();store.submissions[submissionId] = { id: submissionId, sessionHash: createHash('sha256').update(token).digest('hex'), assessmentId: assessment.id, studentNo, name, noticeConfirmedAt: joinedAt, noticeVersion: '2026-12-ai-processing-v1', code: '', input:'', notebook:[{id:'cell-1',code:''}], revisions: [], status: '작성 중', joinedAt, updatedAt: joinedAt, savedAt: null, submittedAt: null, activity: [{type:'접속',at:joinedAt,detail:'평가에 참여했습니다.'}] };
         studentJoinAttempts.delete(attemptKey);
         await saveStore();
-        return json(res, 200, { token, submissionId, assessment: { id: assessment.id, title: assessment.title, targetClass: assessment.targetClass, startsAt: assessment.startsAt, endsAt: assessment.endsAt, pasteSetting: assessment.pasteSetting }, submission: { studentNo, name, code: '', status: '작성 중' } });
+        return json(res, 200, { token, submissionId, assessment: { id: assessment.id, title: assessment.title, targetClass: assessment.targetClass, startsAt: assessment.startsAt, endsAt: assessment.endsAt, pasteSetting: assessment.pasteSetting }, submission: { studentNo, name, code: '', input:'', notebook:[{id:'cell-1',code:''}],status: '작성 중' } });
       }
       if (pathname.startsWith('/api/student/')) {
         const session = studentSession(sessionToken(req));
@@ -288,15 +297,15 @@ const server = http.createServer(async (req, res) => {
         if (req.method === 'GET' && pathname === '/api/student/current') {
           const assessment = findAssessment(session.item.assessmentId);
           if (!assessment) return json(res, 404, { error: '평가를 찾지 못했습니다.' });
-          return json(res, 200, { authenticated: true, submission: { id: session.item.id, name: session.item.name, code: session.item.code, status: session.item.status, savedAt: session.item.savedAt, submittedAt: session.item.submittedAt }, assessment: { id: assessment.id, title: assessment.title, targetClass: assessment.targetClass, startsAt: assessment.startsAt, endsAt: assessment.endsAt, pasteSetting: assessment.pasteSetting } });
+          return json(res, 200, { authenticated: true, submission: { id: session.item.id, name: session.item.name, code: session.item.code, input:session.item.input||'',notebook:session.item.notebook||[{id:'cell-1',code:session.item.code||''}],status: session.item.status, savedAt: session.item.savedAt, submittedAt: session.item.submittedAt }, assessment: { id: assessment.id, title: assessment.title, targetClass: assessment.targetClass, startsAt: assessment.startsAt, endsAt: assessment.endsAt, pasteSetting: assessment.pasteSetting } });
         }
         if (req.method === 'POST' && pathname === '/api/student/save') {
           if (session.item.status === '제출 완료') return json(res, 409, { error: '이미 제출되어 답안을 수정할 수 없습니다.' });
           const assessment = findAssessment(session.item.assessmentId);
           if (assessment && (assessment.closedAt||refreshAssessmentStatus(assessment)==='종료')) return json(res, 410, { error: '평가가 종료되어 더 이상 저장할 수 없습니다.' });
-          const body = await bodyJson(req), code = cleanText(body.code, 30000);
-          if(session.item.code!==code){session.item.revisions=session.item.revisions||[];if(session.item.code)session.item.revisions.push({version:session.item.revisions.length+1,code:session.item.code,savedAt:session.item.savedAt||session.item.updatedAt});if(session.item.revisions.length>10)session.item.revisions.shift()}
-          session.item.code = code; session.item.updatedAt = new Date().toISOString(); session.item.savedAt = session.item.updatedAt;
+          const body = await bodyJson(req), notebook=normalizeNotebook(body.cells,typeof body.code==='string'?body.code:''),code = flattenNotebook(notebook),input=typeof body.input==='string'?body.input.slice(0,8000):'';
+          if(session.item.code!==code){session.item.revisions=session.item.revisions||[];if(session.item.code)session.item.revisions.push({version:session.item.revisions.length+1,code:session.item.code,notebook:session.item.notebook,savedAt:session.item.savedAt||session.item.updatedAt});if(session.item.revisions.length>10)session.item.revisions.shift()}
+          session.item.code = code;session.item.notebook=notebook;session.item.input=input; session.item.updatedAt = new Date().toISOString(); session.item.savedAt = session.item.updatedAt;
           if (body.event && ['실행', '화면 이탈', '화면 복귀', '붙여넣기'].includes(body.event.type)) {session.item.activity.push({ type: body.event.type, at: new Date().toISOString(), detail: cleanText(body.event.detail, 80) });if(session.item.activity.length>500)session.item.activity.splice(0,session.item.activity.length-500)}
           await saveStore();
           return json(res, 200, { ok: true, savedAt: session.item.savedAt, status: session.item.status });
@@ -305,18 +314,18 @@ const server = http.createServer(async (req, res) => {
           if(session.item.status==='제출 완료')return json(res,409,{error:'제출이 완료되어 코드를 실행할 수 없습니다.'});
           const assessment=findAssessment(session.item.assessmentId);if(!assessment||assessment.closedAt||refreshAssessmentStatus(assessment)==='종료')return json(res,410,{error:'평가가 종료되어 코드를 실행할 수 없습니다.'});
           const now=Date.now(),recent=(studentRunAttempts.get(session.submissionId)||[]).filter(time=>now-time<60_000);if(recent.length>=12)return json(res,429,{error:'코드 실행 횟수가 잠시 제한됐습니다. 잠시 후 다시 시도해 주세요.'});recent.push(now);studentRunAttempts.set(session.submissionId,recent);
-          const body=await bodyJson(req),code=cleanText(body.code,30000),input=typeof body.input==='string'?body.input.slice(0,8000):'';if(!code)return json(res,400,{error:'실행할 코드를 입력해 주세요.'});
-          if(session.item.code!==code){session.item.revisions=session.item.revisions||[];if(session.item.code)session.item.revisions.push({version:session.item.revisions.length+1,code:session.item.code,savedAt:session.item.savedAt||session.item.updatedAt});if(session.item.revisions.length>20)session.item.revisions.shift()}
-          session.item.code=code;session.item.updatedAt=new Date().toISOString();session.item.savedAt=session.item.updatedAt;
+          const body=await bodyJson(req),notebook=normalizeNotebook(body.cells,typeof body.code==='string'?body.code:''),requestedIndex=Number.isInteger(body.cellIndex)?body.cellIndex:notebook.length-1;if(requestedIndex<0||requestedIndex>=notebook.length)return json(res,400,{error:'실행할 셀 번호가 노트북 범위를 벗어났습니다.'});const cells=notebook.slice(0,requestedIndex+1),code=flattenNotebook(notebook),input=typeof body.input==='string'?body.input.slice(0,8000):'';if(!cells.some(cell=>cell.code.trim()))return json(res,400,{error:'실행할 코드 셀을 입력해 주세요.'});
+          if(session.item.code!==code){session.item.revisions=session.item.revisions||[];if(session.item.code)session.item.revisions.push({version:session.item.revisions.length+1,code:session.item.code,notebook:session.item.notebook,savedAt:session.item.savedAt||session.item.updatedAt});if(session.item.revisions.length>10)session.item.revisions.shift()}
+          session.item.code=code;session.item.notebook=notebook;session.item.input=input;session.item.updatedAt=new Date().toISOString();session.item.savedAt=session.item.updatedAt;
           await saveStore();
-          try{const result=await executeInSandbox(code,input);session.item.activity.push({type:'실행',at:new Date().toISOString(),detail:`격리 실행 ${result.status}`});await saveStore();return json(res,200,{...result,savedAt:session.item.savedAt})}
+          try{const result=await executeInSandbox(code,input,cells),ranAt=new Date().toISOString();session.item.executions=session.item.executions||[];session.item.executions.push({at:ranAt,status:result.status,cells:(result.cells||[]).map(item=>({id:cleanText(item.id,64),stdout:clipText(item.stdout,800),stderr:clipText(item.stderr,300),error:clipText(item.error,300),status:cleanText(item.status,20)}))});if(session.item.executions.length>10)session.item.executions.shift();session.item.activity.push({type:'실행',at:ranAt,detail:`격리 노트북 실행 ${result.status}`});await saveStore();return json(res,200,{...result,savedAt:session.item.savedAt,notebook})}
           catch(error){session.item.activity.push({type:'실행',at:new Date().toISOString(),detail:'격리 실행 서비스를 사용할 수 없음'});await saveStore();throw error}
         }
         if (req.method === 'POST' && pathname === '/api/student/submit') {
           if (session.item.status === '제출 완료') return json(res, 409, { error: '이미 제출된 답안입니다.' });
           const assessment = findAssessment(session.item.assessmentId);
           if (assessment && (assessment.closedAt||refreshAssessmentStatus(assessment)==='종료')) return json(res, 410, { error: '평가가 종료되어 제출할 수 없습니다.' });
-          const body = await bodyJson(req); session.item.code = cleanText(body.code, 30000); session.item.status = '제출 완료'; session.item.updatedAt = new Date().toISOString(); session.item.savedAt = session.item.updatedAt; session.item.submittedAt = session.item.updatedAt;session.item.activity.push({type:'제출',at:session.item.submittedAt,detail:'학생이 최종 답안을 제출했습니다.'});if(session.item.activity.length>500)session.item.activity.splice(0,session.item.activity.length-500);
+          const body = await bodyJson(req),notebook=normalizeNotebook(body.cells,typeof body.code==='string'?body.code:''),code=flattenNotebook(notebook); if(session.item.code!==code){session.item.revisions=session.item.revisions||[];if(session.item.code)session.item.revisions.push({version:session.item.revisions.length+1,code:session.item.code,notebook:session.item.notebook,savedAt:session.item.savedAt||session.item.updatedAt});if(session.item.revisions.length>10)session.item.revisions.shift()}session.item.code=code;session.item.notebook=notebook;session.item.input=typeof body.input==='string'?body.input.slice(0,8000):session.item.input||''; session.item.status = '제출 완료'; session.item.updatedAt = new Date().toISOString(); session.item.savedAt = session.item.updatedAt; session.item.submittedAt = session.item.updatedAt;session.item.activity.push({type:'제출',at:session.item.submittedAt,detail:'학생이 최종 답안을 제출했습니다.'});if(session.item.activity.length>500)session.item.activity.splice(0,session.item.activity.length-500);
           await saveStore(); return json(res, 200, { ok: true, submittedAt: session.item.submittedAt, status: session.item.status });
         }
         return json(res, 404, { error: '요청을 찾지 못했습니다.' });
@@ -426,7 +435,7 @@ const server = http.createServer(async (req, res) => {
         if (req.method === 'GET' && action === 'rubric') return json(res, 200, { rubric: store.rubrics[assessment.id] || null });
         if (req.method === 'GET' && action === 'analysis') return json(res, 200, { result: store.aiResults[`${assessment.id}:analysis`] || null });
         if (req.method === 'GET' && action === 'grade') return json(res, 200, { result: store.aiResults[`${assessment.id}:grade`] || null });
-        if (req.method === 'GET' && action === 'submissions') return json(res, 200, { submissions: Object.values(store.submissions).filter(item => item.assessmentId === assessment.id).map(({ sessionHash, ...item }) => ({ ...item, revisionCount: item.revisions?.length||0, teacherReview: store.activity[item.id] || null })) });
+        if (req.method === 'GET' && action === 'submissions') return json(res, 200, { submissions: Object.values(store.submissions).filter(item => item.assessmentId === assessment.id).map(({ sessionHash, revisions, executions, notebook, ...item }) => ({ ...item, code:cleanText(item.code,30000), notebook:normalizeNotebook(notebook,item.code||''),input:clipText(item.input,8000),revisionCount: revisions?.length||0, recentExecutions:(executions||[]).slice(-5).map(run=>({...run,cells:(run.cells||[]).map(cell=>({...cell,stdout:clipText(cell.stdout,800),stderr:clipText(cell.stderr,300),error:clipText(cell.error,300)}))})), teacherReview: store.activity[item.id] || null })) });
         if (req.method === 'PUT' && action === 'submissions') {
           const body = await bodyJson(req), submission = store.submissions[cleanText(body.submissionId, 80)];
           if (!submission || submission.assessmentId !== assessment.id) return json(res, 404, { error: '평가 답안을 찾지 못했습니다.' });

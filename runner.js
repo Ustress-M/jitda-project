@@ -7,8 +7,9 @@ const dockerSocket = process.env.DOCKER_SOCKET_PATH || '/var/run/docker.sock';
 const image = process.env.PYTHON_RUNNER_IMAGE || 'codecheck-python-runner:3.12';
 const sharedKey = process.env.RUNNER_SHARED_KEY || '';
 const MAX_CODE = 30_000;
+const MAX_CELLS = 20;
 const MAX_INPUT = 8_000;
-const MAX_OUTPUT = 32_000;
+const MAX_OUTPUT = 96_000;
 const TIMEOUT_MS = 5_000;
 const MAX_CONCURRENT_RUNS = 12;
 let activeRuns=0;
@@ -70,7 +71,7 @@ function dockerLogs(buffer) {
   };
 }
 
-async function executePython(code, input) {
+async function executePython(code, input, requestedCells = null) {
   try { await dockerRequest('GET', `/images/${encodeURIComponent(image)}/json`); }
   catch { throw Object.assign(new Error('Python 격리 이미지가 설치되어 있지 않습니다. 운영자가 RUNNER_IMAGE.md 절차를 먼저 수행해야 합니다.'), { status: 503 }); }
   const create = await dockerRequest('POST', '/containers/create', {
@@ -92,7 +93,9 @@ async function executePython(code, input) {
   if (!id) throw Object.assign(new Error('격리 컨테이너 ID를 받지 못했습니다.'), { status: 502 });
   let timedOut = false;
   try {
-    const archive=makeTar({'submission.py':code,'input.txt':input});
+    const cells=(Array.isArray(requestedCells)?requestedCells:[{id:'cell-1',code}]).slice(0,20);
+    const notebook={cells:cells.map((cell,index)=>({id:String(cell.id||`cell-${index+1}`).slice(0,64),code:String(cell.code||'').slice(0,MAX_CODE)})),input};
+    const archive=makeTar({'submission.json':JSON.stringify(notebook),'input.txt':input});
     await dockerRequest('PUT', `/containers/${id}/archive?path=%2Ftmp`, archive);
     await dockerRequest('POST', `/containers/${id}/start`);
     const deadline = Date.now() + TIMEOUT_MS;
@@ -108,9 +111,11 @@ async function executePython(code, input) {
       await dockerRequest('POST', `/containers/${id}/kill?signal=KILL`).catch(() => {});
     }
     const logs = await dockerRequest('GET', `/containers/${id}/logs?stdout=1&stderr=1&timestamps=0`).catch(() => ({ raw: Buffer.alloc(0) }));
-    const output = dockerLogs(logs.raw);
-    if (timedOut) return { status: 'timeout', output: output.stdout, error: '5초 실행 제한을 넘겨 안전하게 중단했습니다.' };
-    return { status: state?.ExitCode === 0 ? 'ok' : 'error', output: output.stdout, error: output.stderr.slice(0, MAX_OUTPUT), exitCode: state?.ExitCode ?? null };
+    const output = dockerLogs(logs.raw),marker='__CODECHECK_NOTEBOOK_RESULT__:',markerPosition=output.stdout.lastIndexOf(marker);let cellResults=null,stdout=output.stdout;
+    if(markerPosition>=0){try{const parsed=JSON.parse(Buffer.from(stdout.slice(markerPosition+marker.length).trim(),'base64url').toString('utf8'));cellResults=Array.isArray(parsed)?parsed:Array.isArray(parsed.cells)?parsed.cells:null;stdout=stdout.slice(0,markerPosition)}catch{}}
+    if (timedOut) return { status: 'timeout', output: stdout, cells:cellResults, error: '5초 실행 제한을 넘겨 안전하게 중단했습니다.' };
+    if(!cellResults)return{status:'error',output:stdout.slice(0,MAX_OUTPUT),cells:[],error:'Python 실행 결과를 안전하게 확인하지 못했습니다. 이 실행 결과는 채점에 사용하지 마세요.',exitCode:state?.ExitCode??null};
+    return { status: state?.ExitCode === 0 ? 'ok' : 'error', output: stdout.slice(0,MAX_OUTPUT), cells:cellResults, error: output.stderr.slice(0, MAX_OUTPUT), exitCode: state?.ExitCode ?? null };
   } finally {
     await dockerRequest('DELETE', `/containers/${id}?force=1&v=1`).catch(() => {});
   }
@@ -136,8 +141,10 @@ const server = http.createServer(async (req, res) => {
   try {
     const chunks=[];let bytes=0;for await (const chunk of req){bytes+=chunk.length;if(bytes>160_000)return respond(res,413,{error:'Code or input is too large'});chunks.push(chunk)}const raw=Buffer.concat(chunks).toString('utf8');
     let body; try { body = JSON.parse(raw); } catch { return respond(res, 400, { error: 'Invalid JSON' }); }
-    if (typeof body.code !== 'string' || body.code.length > MAX_CODE || typeof (body.input || '') !== 'string' || (body.input || '').length > MAX_INPUT) return respond(res, 400, { error: 'Code or input exceeds its limit' });
-    const result=await executePython(body.code,body.input||'');activeRuns--;counted=false;
+    const cells=Array.isArray(body.cells)?body.cells:null,code=typeof body.code==='string'?body.code:'';
+    if ((!cells&&(!code||code.length>MAX_CODE))||(cells&&(!cells.length||cells.length>MAX_CELLS||cells.some(cell=>typeof cell.code!=='string'||cell.code.length>MAX_CODE)))||typeof(body.input||'')!=='string'||(body.input||'').length>MAX_INPUT)return respond(res,400,{error:'Code, cells, or input exceeds its limit'});
+    const codeTotal=cells?cells.reduce((sum,cell)=>sum+cell.code.length,0):code.length;if(codeTotal>MAX_CODE)return respond(res,400,{error:'Total notebook code exceeds its limit'});
+    const result=await executePython(code,body.input||'',cells);activeRuns--;counted=false;
     return respond(res, result.status === 'timeout' ? 200 : 200, result);
   } catch (error) {
     console.error('격리 실행 실패:', error.message);

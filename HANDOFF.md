@@ -7,8 +7,10 @@
 | 파일 | 역할 |
 |---|---|
 | `index.html` | 교사용 대시보드, 학생 응시 화면, 채점 기준·검토 UI |
+| 학생 Notebook UI | 셀 편집·실행·출력·제출 |
 | `server.js` | 교사/학생 API, 저장소 암호화, Upstage 및 Runner 연결 |
 | `runner.js`, `runner-entry.py` | 별도 Docker Runner API와 Python 컨테이너 진입점 |
+| `runner-entry.integration-test.py` | 셀 변수 공유·출력·오류 정지 동작 테스트 |
 | `package.json` | 실행 및 자동 테스트 명령 |
 | `Dockerfile`, `Dockerfile.runner-service`, `Dockerfile.runner` | 앱·Runner 이미지와 Python 샌드박스 이미지 |
 | `compose.local.yml`, `compose.app.yml`, `compose.runner.yml`, `Caddyfile` | 로컬·운영 Compose와 HTTPS 프록시 설정 |
@@ -91,5 +93,7 @@ LLM 교체 시 학교의 개인정보·데이터 처리 검토와 학생 안내�
 - NEIS 직접 입력 연동은 없습니다.
 - Docker Runner는 전용 서버/컴퓨터의 Docker daemon에서 실제 샘플 코드·시간 초과·네트워크 차단 시험을 통과하기 전까지 운영용으로 간주하지 않습니다. Docker 소켓을 공개 인터넷이나 일반 앱 서버에 연결하지 마세요.
 - 코드·AI 점수는 교사 검토와 최종 승인이 필요합니다. 실행 실패·AI 실패는 0점으로 바꾸지 않고 미확인 상태로 남겨야 합니다.
+
+학생 Notebook은 셀 실행 요청 때마다 새 격리 컨테이너를 만듭니다. 1번 셀부터 요청한 셀까지 같은 Python namespace에서 다시 실행해 변수 상태를 구성하므로 셀 간 변수는 공유되지만 실행할 때마다 윗 셀도 다시 돕니다. 장시간 유지되는 Jupyter Server/JupyterHub 커널은 아닙니다.
 
 `DEPLOYMENT.md`는 신규 설치, `RUNNER_IMAGE.md`는 Runner 호스트, `OPERATIONS.md`는 보안·운영 한계를 설명합니다.

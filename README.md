@@ -29,3 +29,5 @@ Docker Engine/Desktop가 설치된 컴퓨터에서는 `DEPLOYMENT.md`의 “로�
 - 자동 테스트: `npm test`
 
 실제 운영 전에는 학교의 학생 정보 처리 승인과 가상 데이터 기반 배포 시험을 완료해야 합니다.
+
+학생 코딩 화면은 셀 단위 Python Notebook UI입니다. 셀을 실행하면 1번부터 요청한 셀까지 같은 Python namespace로 다시 실행해 이전 셀 변수를 사용합니다. 장시간 유지되는 Jupyter Server/JupyterHub 커널은 아니며, 요청마다 폐기형 Docker 컨테이너를 사용합니다.
