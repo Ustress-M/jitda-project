@@ -16,6 +16,7 @@
     "test:upstage": "node --env-file-if-exists=.env upstage.integration-test.mjs",
     "test:public-demo": "node public-demo.integration-test.mjs",
     "test:provider": "node provider.integration-test.mjs",
+    "bundle": "python3 make_bundle.py",
     "test": "npm run check && npm run test:runner && npm run test:operations && npm run test:local && npm run test:public-demo && npm run test:provider"
   }
 }

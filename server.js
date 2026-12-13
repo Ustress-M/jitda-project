@@ -214,8 +214,8 @@ async function requestGradeBatch(assessment, rubric, submissions, executionCheck
   return { results, model, provider, usage };
 }
 
-const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml' };
-const staticAllowlist = new Set(['/','/index.html','/__preview-bridge.js']);
+const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.zip':'application/zip' };
+const staticAllowlist = new Set(['/','/index.html','/__preview-bridge.js','/codecheck-project.zip']);
 async function staticFile(req, res, pathname) {
   if (!staticAllowlist.has(pathname)) return json(res, 404, { error: '파일을 찾지 못했습니다.' });
   let decoded;

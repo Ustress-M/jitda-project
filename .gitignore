@@ -7,3 +7,5 @@ data/
 .opencode/
 node_modules/
 .runtime-logs/
+codecheck-project.zip
+.playwright-mcp/
