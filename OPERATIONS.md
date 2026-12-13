@@ -11,7 +11,7 @@
 - `AI_API_URL`, `AI_API_KEY`, `AI_MODEL`, `AI_PROVIDER_NAME`: 다른 OpenAI-compatible LLM으로 교체할 때 사용하는 서버 전용 설정. `AI_API_KEY`와 `AI_MODEL`이 비어 있으면 Upstage alias를 사용합니다.
 - `UPSTAGE_MODEL`: 선택 사항. 기본 Upstage 모델은 `solar-pro-4`입니다.
 - `RUNNER_URL`, `RUNNER_SHARED_KEY`: 별도 Docker 격리 실행기 내부 주소와 상호 인증 키
-- `FRAME_ANCESTORS`: 미리보기 편집기 안에 앱을 표시할 때 허용하는 CSP 부모 출처 목록. 기본값은 HTTPS 미리보기 도구를 지원하므로, 공개 운영에서는 실제 승인된 편집기 origin으로 좁혀 지정합니다.
+- `FRAME_ANCESTORS`: 선택 사항인 CSP 부모 출처 제한. 기본값은 미리보기 편집기와 샌드박스 프레임 호환을 위해 지시를 생략합니다. 공개 운영에서 프레임 임베딩이 필요 없다면 `'self'`로 제한하고, 필요하면 승인된 편집기 origin을 명시합니다.
 
 암호화 키를 잃으면 데이터 파일과 백업을 복호화할 수 없습니다. 키는 저장소와 분리된 승인된 비밀 저장소에 보관하고, 접근 권한과 회전 절차를 따로 관리해야 합니다. 키를 바꿀 때는 기존 자료를 이전 키로 읽어 새 키로 재암호화하는 절차가 필요합니다.
 
